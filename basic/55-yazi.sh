@@ -3,6 +3,7 @@
 # GitHub, plus ueberzugpp (a .deb from OBS) for images, which yazi auto-detects.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+source "$BLE_ROOT/lib/ls-colors-yazi.sh"
 
 title "Yazi"
 
@@ -173,11 +174,23 @@ if [[ "$flavor_ok" != true ]]; then
     # worse than having no theme.toml at all.
     skip "gruvbox-dark not installed — not writing theme.toml (retried next run)."
 else
+    # File colours come from LS_COLORS, not from the flavor, so a file looks the
+    # same in yazi and in `ls`. Same source the bashrc reads: ~/.dircolors, else
+    # the built-in list. Replacing `rules` drops the flavor's MIME-based ones.
+    if [[ -r "$HOME/.dircolors" ]]; then
+        ls_colors="$(dircolors -b "$HOME/.dircolors")"
+    else
+        ls_colors="$(dircolors -b)"
+    fi
+    ls_colors="$(sed -n "s/^LS_COLORS='\(.*\)';\$/\1/p" <<<"$ls_colors")"
     # --seed: which flavor you run is a preference, so only ./setup.sh puts
-    # gruvbox-dark back.
-    config_write "$theme" --seed <<'TOML'
+    # gruvbox-dark back (and picks up a changed ~/.dircolors).
+    config_write "$theme" --seed <<TOML
 [flavor]
 dark = "gruvbox-dark"
+
+# Generated from LS_COLORS by ./setup.sh, so yazi paints files like ls does.
+$(ls_colors_to_yazi <<<"$ls_colors")
 TOML
 fi
 
