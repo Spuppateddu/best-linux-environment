@@ -110,7 +110,7 @@ EOF
 // Imported last by eww.scss, so these win on equal specificity.
 * { font-size: $(fonts_int "$BLE_SIZE_BAR")px; }
 .wsmon { font-size: $(fonts_int "$BLE_SIZE_BAR")px; }
-.icon { font-size: $(fonts_int "$BLE_SIZE_BAR" 4)px; }
+.icon, .icon * { font-size: $(fonts_int "$BLE_SIZE_BAR" 4)px; }
 EOF
         else
             write_gen "$I3/eww/size.local.scss" <<'EOF'
@@ -151,6 +151,9 @@ EOF
 
     # GTK apps: CSS outranks settings.ini's gtk-font-name, and gtk.css imports
     # this first. Beside the symlink, not the repo file — that is where GTK looks.
+    # On the windows only, not `*`: the size inherits down to every widget, and
+    # user CSS outranks any app's own, so `*` also pinned the eww bar's text and
+    # icons to this size and its own sizes (BLE_SIZE_BAR) never showed.
     if hooked "$I3/gtk/gtk.css" "size.local.css"; then
         for gtk_dir in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"; do
             # Written even when the size is unset, or every GTK app warns about
@@ -158,7 +161,7 @@ EOF
             if [[ -n "$BLE_SIZE_GTK" ]]; then
                 write_gen "$gtk_dir/size.local.css" <<EOF
 /* Written by best-linux-environment — fonts.local, BLE_SIZE_GTK. */
-* { font-size: ${BLE_SIZE_GTK}pt; }
+window, tooltip { font-size: ${BLE_SIZE_GTK}pt; }
 EOF
             else
                 write_gen "$gtk_dir/size.local.css" <<'EOF'

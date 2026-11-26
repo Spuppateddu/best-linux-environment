@@ -585,7 +585,7 @@ back. Sizes are points, as the app spells them, bar the three marked px:
 | --- | --- |
 | `BLE_SIZE_TERMINAL` | Alacritty — so bash, zsh, vim, tmux, lazygit, yazi |
 | `BLE_SIZE_I3` | i3 window titles |
-| `BLE_SIZE_BAR` | the eww bar across the top (px; icons follow at +4, +6) |
+| `BLE_SIZE_BAR` | the eww bar across the top (px; icons follow at +4) |
 | `BLE_SIZE_ROFI` | the launcher (`$mod+space`) and the power menu |
 | `BLE_SIZE_DUNST` | notifications |
 | `BLE_SIZE_GTK` | GTK apps, their menus, and the LightDM login screen |
