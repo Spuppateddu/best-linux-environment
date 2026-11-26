@@ -933,8 +933,19 @@ repos install into it, and fonts before the tools that render them. Items marked
    `avi`, `mpeg`, `flv`, `wmv`, `3gp`, `ogv`, `m4v`). Audio is left alone.
    A `video` opener or an `[open]` block this repo did not write is left as it
    is, with the line to add printed instead.
-16. **`60-flameshot`** *(desktop)* — screenshot tool (i3's `$mod+Shift+s`); apt package.
-17. **`62-wallpaper`** *(desktop)* — `b-wallpaper`, linked into `~/.local/bin`:
+16. **`59-easyeffects`** *(desktop)* — **EasyEffects**, a system-wide equalizer
+   on PipeWire: every app's sound goes through it. The apt package; the presets in
+   [`easyeffects/presets/`](easyeffects/README.md) copied to
+   `~/.local/share/easyeffects/output/` (`--seed`: only `./setup.sh` puts a changed
+   one back); `ble-easyeffects-start` linked into `~/.local/bin` and an autostart
+   entry for it in `~/.config/autostart/`, which i3's `dex --autostart` runs. It
+   starts EasyEffects with no window and loads the **EarPods** preset the first time
+   only, so a preset you pick later stays. `easyeffects -b 1` / `-b 2` turns the
+   effects off / on. One preset per earphone model (bass enhancer → AutoEQ
+   correction → limiter), which fits only that model: how to add one for
+   other earphones is in [`easyeffects/README.md`](easyeffects/README.md).
+17. **`60-flameshot`** *(desktop)* — screenshot tool (i3's `$mod+Shift+s`); apt package.
+18. **`62-wallpaper`** *(desktop)* — `b-wallpaper`, linked into `~/.local/bin`:
    it cycles the images in [`wallpapers/`](wallpapers/README.md) with `feh`.
    That folder is gitignored (bar its README, the script and `default.jpg`, the
    wallpaper a fresh clone starts with), so your images stay on the machine. `$mod+Shift+w` shows the next one, through
@@ -942,7 +953,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    `b-wallpaper restore` on login and reload, and keeps the solid colour when
    the folder is empty. `b-wallpaper auto 300`, started by i3 on login, shows the next one every 5
    minutes. `b-wallpaper prev|random|list` for the rest.
-18. **`63-blank-screen`** *(desktop)* — `b-blank`, linked into `~/.local/bin`, on
+19. **`63-blank-screen`** *(desktop)* — `b-blank`, linked into `~/.local/bin`, on
    `$mod+x` through `~/.i3rc/10-blank-screen.local`. It turns the focused workspace
    off: workspace `N` is renamed `off-N`, so its windows and layout stay as they
    are, and a new empty `N` takes its place. Visiting `N` then shows only the
@@ -956,14 +967,14 @@ repos install into it, and fonts before the tools that render them. Items marked
    stays, with just the wallpaper inside it (no name in binary: that shows only
    when `$mod+x` turns the whole workspace off). `$mod+z` on that cover puts the window
    back. Closing the cover by hand brings the window back too.
-19. **`64-lock-screen`** *(desktop)* — `b-lock`, linked into `~/.local/bin`, shows
+20. **`64-lock-screen`** *(desktop)* — `b-lock`, linked into `~/.local/bin`, shows
    `wallpapers/default.jpg`, the login screen's picture, on the lock screen, with a
    sunken gruvbox well in the middle of each monitor. It draws that picture with
    Pillow, once per monitor layout (kept in `~/.cache/b-lock`), then runs
    `i3lock -i` on it; i3lock's typing ring shows inside the well, in its own colours.
    The i3 repo's `scripts/lock.sh` calls it for `$mod+Shift+x`, the power menu
    and suspend (`xss-lock`), and falls back to plain `i3lock` without it.
-20. **`70-firefox`** *(desktop)* — [Firefox](https://www.mozilla.org/firefox/) from
+21. **`70-firefox`** *(desktop)* — [Firefox](https://www.mozilla.org/firefox/) from
    **Mozilla's own apt repo**, pinned above the Ubuntu archive — explicitly *not*
    the snap that `apt install firefox` would pull. The snap's `desktop-launch`
    wrapper overwrites `XCURSOR_PATH` with two read-only snap-internal dirs,
@@ -980,7 +991,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    Scope is the **package**, not the configuration: prefs, add-ons, Vimium and
    the browser key bindings are their own repo (`~/.firefox`, the
    `firefox-config` core entry) — see [Firefox config](#firefox-config) below.
-21. **`75-pdf-viewer`** *(desktop)* — **Okular**, and which program opens a PDF
+22. **`75-pdf-viewer`** *(desktop)* — **Okular**, and which program opens a PDF
    in the two places that have to agree on it: yazi's Enter and `xdg-open`. It
    installs the `okular` package itself (its `modules.conf` id is `okular`, in
    the necessary tier), then writes yazi's `[opener] pdf` key (`okular -- %s`,
@@ -1009,7 +1020,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    repo's signatures is treated as hand-written and left alone, with the line to
    add printed instead — a duplicate key would make yazi throw out the whole
    config, which costs you far more than the key you already set.
-22. **`76-text-editor`** — **which program opens a text file**, in the same two
+23. **`76-text-editor`** — **which program opens a text file**, in the same two
    places: yazi's Enter and `xdg-open`. It installs nothing. Two separate holes
    it fills. yazi's built-in rules send `text/*` to `$EDITOR` and stop there, but
    a `.yaml` is `application/yaml` and a `.toml` is `application/toml` — neither
@@ -1034,21 +1045,21 @@ repos install into it, and fonts before the tools that render them. Items marked
    leaves a hand-written `[open]` block alone with the line to add printed
    instead. On a **server** the yazi half still runs and the `xdg-mime` half is
    skipped — there is nothing to open a window with.
-23. **`77-spreadsheet`** *(desktop)* — **LibreOffice Calc**, and which program
+24. **`77-spreadsheet`** *(desktop)* — **LibreOffice Calc**, and which program
    opens a spreadsheet. It installs the `libreoffice-calc` package, then points
    `xdg-mime` at `libreoffice-calc.desktop` for `text/csv`,
    `text/tab-separated-values`, xlsx, xls and ods. Without it a `.csv` inherits
    `text/plain`'s default, so a downloaded csv opened in vim. yazi's Enter on a
    `.csv` still opens vim (yazi sends `text/*` to `$EDITOR`); an xlsx or ods
    falls through to xdg-open and lands in Calc.
-24. **`80-arandr`** *(desktop)* — GUI for xrandr (monitor layout); apt package.
+25. **`80-arandr`** *(desktop)* — GUI for xrandr (monitor layout); apt package.
    ARandR shows no refresh rate, and X starts each monitor at its preferred mode,
    often 60 Hz. So the module also links **`b-max-hz`** (`max-hz/b-max-hz`) into
    `~/.local/bin` and writes `~/.i3rc/11-max-hz.local`, whose `exec_always` sets
    every monitor that is on to the highest rate of its current resolution at each
    i3 login and restart. A monitor that is off stays off. After changing the layout
    in ARandR, run `b-max-hz` by hand.
-25. **`90-opencode`** *(secondary)* — [opencode](https://opencode.ai) terminal
+26. **`90-opencode`** *(secondary)* — [opencode](https://opencode.ai) terminal
    AI coding agent via its official user-local script (installs to
    `~/.local/bin/opencode`). That script is fetched from `opencode.ai` and piped
    into `bash`, which is why opencode sits in **`secondary`**: reaching this

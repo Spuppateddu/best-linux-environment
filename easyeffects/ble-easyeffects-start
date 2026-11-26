@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Started at login by ~/.config/autostart/ble-easyeffects.desktop (i3 runs
+# `dex --autostart`). Runs EasyEffects in the background, with no window, and
+# makes sure the equalizer is ON:
+#   - every login turns the effects back on, so an `easyeffects -b 1` left
+#     from a test never survives a reboot;
+#   - the default preset is loaded ONCE, only when no output preset was ever
+#     loaded on this machine, so a preset you picked later is kept.
+set -uo pipefail
+
+DEFAULT_PRESET="${BLE_EQ_PRESET:-EarPods}"
+RC="$HOME/.config/easyeffects/db/easyeffectsrc"
+
+command -v easyeffects >/dev/null 2>&1 || exit 0
+
+first_run=true
+grep -q '^lastLoadedOutputPreset=.' "$RC" 2>/dev/null && first_run=false
+
+if ! pgrep -u "$(id -u)" -x easyeffects >/dev/null; then
+    easyeffects --service-mode >/dev/null 2>&1 &
+fi
+
+# -l and -b talk to the running instance. Asked too early, they start a second
+# EasyEffects instead, so wait for its sink, the sign it is up.
+up=false
+for _ in $(seq 40); do
+    pactl list sinks short 2>/dev/null | grep -q easyeffects_sink && { up=true; break; }
+    sleep 0.5
+done
+[[ "$up" == true ]] || exit 0
+sleep 1
+
+[[ "$first_run" == true ]] && easyeffects -l "$DEFAULT_PRESET" >/dev/null 2>&1
+easyeffects -b 2 >/dev/null 2>&1

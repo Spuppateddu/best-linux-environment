@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=EasyEffects (background)
+Comment=EasyEffects with no window, so every app's sound goes through the EQ preset (best-linux-environment)
+Exec=sh -c '"$HOME/.local/bin/ble-easyeffects-start"'
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
