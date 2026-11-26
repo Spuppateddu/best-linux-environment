@@ -388,6 +388,13 @@ bar_text_repo() {
     grep -qx '.volbar highlight { background-color: #0f3d7c; }' "$HOME/.i3rc/eww/focus.local.scss"
 }
 
+@test "95-settings: the media progress bar takes the focused colour" {
+    eww_repo
+    run_settings 'BLE_I3_BORDER_COLOR=#0F3D7C'
+    [ "$status" -eq 0 ]
+    grep -qx '.pbar progress { background-color: #0f3d7c; }' "$HOME/.i3rc/eww/focus.local.scss"
+}
+
 @test "95-settings: a new focused colour reloads the running bar, the same one does not" {
     eww_repo
     export DISPLAY=:0

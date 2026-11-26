@@ -606,7 +606,8 @@ EOF
     fi
 
     # The current workspace on the bar, in the focused window's colour, and the
-    # volume bar's fill (eww.scss stripes it past 100% and muted). The window
+    # fill of the volume bar (eww.scss stripes it past 100% and muted) and of the
+    # media progress bar under the title. The window
     # counter and your text sit on one chip: the unfocused colour behind, all
     # the text on it in the focused one. No neutral fallback: a pair that does
     # not read on each other is the user's pick.
@@ -624,6 +625,7 @@ EOF
 .chip.second { background: #${chip_bg}; }
 .chip.second .sep { color: #${focus_c}; }
 .volbar highlight { background-color: #$(color_hex "$BLE_I3_BORDER_COLOR"); }
+.pbar progress { background-color: #${focus_c}; }
 EOF
         CHANGED_BAR_STYLE="$GEN_CHANGED"
     fi
