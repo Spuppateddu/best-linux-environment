@@ -11,6 +11,33 @@ alike: a light bass enhancer → the AutoEQ correction for that model → a limi
 |---|---|---|
 | `EarPods` | Apple EarPods, 3.5 mm jack (**the default**) | Innerfidelity |
 
+## Your own presets: `local/` (git-ignored)
+
+Presets made by hand for **your** speakers, and the autoload rules, live in
+`easyeffects/local/`. Git ignores the folder: they fit one PC and one set of
+speakers, so they are never committed. `59-easyeffects.sh` installs whatever is
+there.
+
+```
+easyeffects/local/
+├── autoeq/     # "<Name> (hand-made) ParametricEQ.txt" — the EQ you edit
+├── presets/    # <Name>.json, built from it
+└── autoload/   # <sink name>:<route>.json — which preset loads on which output
+```
+
+Speakers have no AutoEQ measurement (it measures only headphones), so a speaker
+preset is a small, gentle fix by ear, written in the same `ParametricEQ.txt`
+format. Edit it, then rebuild and install:
+
+```bash
+python3 -I easyeffects/autoeq-to-preset.py \
+  "easyeffects/local/autoeq/<Name> (hand-made) ParametricEQ.txt" <Name> easyeffects/local/presets
+bash basic/59-easyeffects.sh && easyeffects -l <Name>
+```
+
+On penelope (ThinkPad L480) today: `L480Speakers` (built-in speakers) and
+`Tytan` (Trust GXT Tytan 5.1, into the 3.5 mm jack).
+
 An AutoEQ correction fits **one earphone model**. It boosts and cuts by 6–8 dB
 where that model is weak or strong, so on other earphones it usually sounds
 worse. New earphones need their own preset.
@@ -64,6 +91,14 @@ The effects off sound louder: the preset lowers the volume first (AutoEQ's
    user asks.
 
 ## Earphones that switch on their own
+
+**Autoload rules** go in `local/autoload/`. A rule file is
+`<sink name>:<route description>.json`, with the keys `device`,
+`device-description`, `device-profile` (the route) and `preset-name`. The route
+is in `pactl list sinks` → Ports, the text after the colon (`Speakers`,
+`Headphones`). EasyEffects loads the rule's preset whenever that output
+becomes active. Two things on the same jack (earphones, PC speakers) are the
+same route, so autoload can't tell them apart: load the other one by hand.
 
 Bluetooth earphones are a device of their own. EasyEffects can load a preset
 when they connect (window → Presets → Autoload). Every wired earphone uses the

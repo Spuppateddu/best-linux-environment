@@ -69,3 +69,35 @@ setup() {
     cmp "$out/presets/EarPods.json" "$REPO/easyeffects/presets/EarPods.json"
     [ "$(ls "$out/presets")" = "EarPods.json" ]
 }
+
+@test "59-easyeffects: presets and autoload rules in local/ are installed" {
+    pkg_status easyeffects installed
+    export BLE_EQ_LOCAL="$BATS_TEST_TMPDIR/local"
+    mkdir -p "$BLE_EQ_LOCAL/presets" "$BLE_EQ_LOCAL/autoload"
+    echo '{"output":{}}' > "$BLE_EQ_LOCAL/presets/Mine.json"
+    echo '{"preset-name":"Mine"}' > "$BLE_EQ_LOCAL/autoload/sink:Speakers.json"
+    run bash "$REPO/basic/59-easyeffects.sh" </dev/null
+    [ "$status" -eq 0 ]
+    cmp "$BLE_EQ_LOCAL/presets/Mine.json" "$HOME/.local/share/easyeffects/output/Mine.json"
+    cmp "$BLE_EQ_LOCAL/autoload/sink:Speakers.json" "$HOME/.local/share/easyeffects/autoload/output/sink:Speakers.json"
+}
+
+@test "59-easyeffects: no local/ folder is fine, and installs no autoload rules" {
+    pkg_status easyeffects installed
+    export BLE_EQ_LOCAL="$BATS_TEST_TMPDIR/none"
+    run bash "$REPO/basic/59-easyeffects.sh" </dev/null
+    [ "$status" -eq 0 ]
+    [ ! -e "$HOME/.local/share/easyeffects/autoload/output" ]
+}
+
+@test "autoeq-to-preset: a third argument picks the output folder" {
+    command -v python3 >/dev/null || skip "no python3"
+    out="$BATS_TEST_TMPDIR/out"
+    python3 -I "$REPO/easyeffects/autoeq-to-preset.py" \
+        "$REPO/easyeffects/autoeq/Apple EarPods (Innerfidelity) ParametricEQ.txt" EarPods "$out"
+    cmp "$out/EarPods.json" "$REPO/easyeffects/presets/EarPods.json"
+}
+
+@test "easyeffects/local/ is git-ignored" {
+    grep -qx 'easyeffects/local/' "$REPO/.gitignore"
+}

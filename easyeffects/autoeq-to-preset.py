@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Turn an AutoEQ "ParametricEQ.txt" into one EasyEffects output preset.
 
-    python3 easyeffects/autoeq-to-preset.py "<file> ParametricEQ.txt" <Name>
+    python3 easyeffects/autoeq-to-preset.py "<file> ParametricEQ.txt" <Name> [<folder>]
 
-writes presets/<Name>.json, next to this script: a light bass enhancer, then
+writes <folder>/<Name>.json (default: presets/, next to this script): a light bass enhancer, then
 the correction EQ, then a limiter. One preset per earphone model, good for
 music and for voices alike.
 
@@ -64,11 +64,12 @@ def save(path, plugins):
 
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     src, name = pathlib.Path(sys.argv[1]), sys.argv[2]
     eq = equalizer(src.read_text())
-    out = pathlib.Path(__file__).resolve().parent / "presets"
+    out = (pathlib.Path(sys.argv[3]) if len(sys.argv) == 4
+           else pathlib.Path(__file__).resolve().parent / "presets")
     out.mkdir(exist_ok=True)
     save(out / f"{name}.json",
          {"bass_enhancer#0": BASS_ENHANCER, "equalizer#0": eq, "limiter#0": LIMITER})

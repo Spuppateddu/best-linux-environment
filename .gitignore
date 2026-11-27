@@ -20,3 +20,6 @@ wallpapers/*
 
 # ./tests/run.sh e2e writes one log per ./setup.sh run here.
 tests/e2e/logs/
+
+# Your own EasyEffects presets and autoload rules: they fit only your speakers.
+easyeffects/local/

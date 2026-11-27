@@ -30,6 +30,21 @@ for preset in "$SRC"/presets/*.json; do
     config_write "$PRESET_DIR/$(basename "$preset")" --seed < "$preset"
 done
 
+# ── 2b. Your own presets and autoload rules (git-ignored) ────────────────────
+# easyeffects/local/ is for this PC only: presets made by hand for your own
+# speakers (local/presets/) and autoload rules (local/autoload/), which pick a
+# preset for one output, so EasyEffects switches on its own when you plug in
+# or unplug something. See easyeffects/README.md.
+LOCAL="${BLE_EQ_LOCAL:-$SRC/local}"
+shopt -s nullglob
+for preset in "$LOCAL"/presets/*.json; do
+    config_write "$PRESET_DIR/$(basename "$preset")" --seed < "$preset"
+done
+for rule in "$LOCAL"/autoload/*.json; do
+    config_write "$HOME/.local/share/easyeffects/autoload/output/$(basename "$rule")" --seed < "$rule"
+done
+shopt -u nullglob
+
 # ── 3. Start at login, with no window ────────────────────────────────────────
 # i3 runs `dex --autostart`, and dex starts everything in ~/.config/autostart.
 link "$SRC/ble-easyeffects-start" "$START"
