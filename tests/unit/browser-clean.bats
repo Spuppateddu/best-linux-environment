@@ -27,7 +27,7 @@ make_firefox() {
     local f
     for f in cookies.sqlite formhistory.sqlite permissions.sqlite favicons.sqlite \
              sessionstore.jsonlz4 logins.json key4.db autofill-profiles.json prefs.js \
-             extensions/vimium.xpi; do
+             extensions/vimium-c.xpi; do
         echo x > "$FF/$f"
     done
     python3 -I - "$FF/places.sqlite" <<'PY'
@@ -94,7 +94,7 @@ sql() { python3 -I -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).ex
         [ ! -e "$FF/$f" ] || { echo "still here: $f"; false; }
     done
     [ ! -e "$HOME/.cache/mozilla/firefox/abc.default" ]
-    for f in logins.json key4.db autofill-profiles.json prefs.js extensions/vimium.xpi \
+    for f in logins.json key4.db autofill-profiles.json prefs.js extensions/vimium-c.xpi \
              storage/default/moz-extension+++1234 places.sqlite; do
         [ -e "$FF/$f" ] || { echo "gone: $f"; false; }
     done

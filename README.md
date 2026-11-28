@@ -289,7 +289,7 @@ Every question they would ask is one `setup.sh` has already asked: vim's
 language support arrives as `--languages=php,javascript,…` from the checkbox
 list, and Firefox's add-ons as `--extensions=ublock-origin,vimium-c,…` from
 another, rather than either stopping the run to ask. Chrome's and Brave's
-extensions arrive the same way (`--extensions=vimium,bitwarden,…`), but their
+extensions arrive the same way (`--extensions=vimium-c,bitwarden,…`), but their
 list is asked only when you tick Google Chrome or Brave in the secondary list —
 their config repos (`~/.chrome`, `~/.brave`) are not installed with the other core repos:
 they follow their browser, and a browser you didn't tick gets nothing. That is also what makes
@@ -988,7 +988,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    a directory that exists), not merely because `~/.mozilla/firefox` is there.
    An empty leftover of that directory is common, and `snap remove` deletes
    `~/snap/firefox` with the snap, so guessing here costs you the profile.
-   Scope is the **package**, not the configuration: prefs, add-ons, Vimium and
+   Scope is the **package**, not the configuration: prefs, add-ons, Vimium C and
    the browser key bindings are their own repo (`~/.firefox`, the
    `firefox-config` core entry) — see [Firefox config](#firefox-config) below.
 22. **`75-pdf-viewer`** *(desktop)* — **Okular**, and which program opens a PDF
@@ -1137,13 +1137,12 @@ about Ubuntu rather than about Firefox. Everything else is `~/.firefox`:
 | `user.js` | curated prefs — toolbar layout, Gruvbox theme, blank new tab, no autofill/password manager, Firefox's speculative connections kept on |
 | `chrome/userChrome.css` | hides the whole browser UI; **Ctrl+Shift+B** toggles it back |
 | `extensions.conf` | the add-on catalogue, as `id\|amo-slug\|label\|default` |
-| `vimium-c-settings.json` | Vimium C's Gruvbox hint/HUD CSS (Vimium C is the default vim-keys add-on) |
-| `vimium-settings.json` | Vimium's key mappings and its Gruvbox hint/vomnibar CSS, for a machine that picks Vimium |
+| `vimium-c-settings.json` | Vimium C's Gruvbox hint/HUD CSS and its one key mapping |
 | `autoconfig/` | `firefox.cfg` + `autoconfig.js` — the browser-level key bindings, installed into `/usr/lib/firefox` |
 
 That repo's `README.md` documents all of it: the chromeless UI and its
 `Ctrl+Shift+B` toggle, the Super+h/j/k/l tab keys and the one-second header peek
-they trigger, why the bindings are at the browser level rather than in Vimium,
+they trigger, why the bindings are at the browser level rather than in Vimium C,
 and exactly which parts of your profile are never touched (bookmarks, history,
 cookies, logins, sessions, containers, search engines — all of it).
 
@@ -1154,8 +1153,7 @@ cookies, logins, sessions, containers, search engines — all of it).
    Installed by Firefox's own policy and kept updated from AMO. Unticking one
    never uninstalls it — do that in about:addons.
  ❯ [x] uBlock Origin — content blocker
-   [x] Vimium C — vim keys for the web, much faster link hints than Vimium
-   [ ] Vimium — the original; pick it instead of Vimium C, not with it
+   [x] Vimium C — vim keys for the web, fast link hints
    [x] Gruvbox — the browser theme user.js selects
    [ ] Bitwarden — password manager (needs your account)
    [ ] Wappalyzer — what a site is built with

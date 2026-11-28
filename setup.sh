@@ -418,7 +418,8 @@ for cfg in chrome-config brave-config; do
         [[ -z "$id" || "$id" == \#* ]] && continue
         slugs+=("$slug")
         if [[ -f "$state" ]]; then
-            if grep -Fxq "$slug" "$state"; then chk_add "$label" 1 "chosen before"; else chk_add "$label" 0 ""; fi
+            # Vimium C replaced Vimium: a choice saved as "vimium" still ticks it.
+            if grep -Fxq "$slug" "$state" || { [[ "$slug" == vimium-c ]] && grep -Fxq vimium "$state"; }; then chk_add "$label" 1 "chosen before"; else chk_add "$label" 0 ""; fi
         elif [[ "${def:-1}" == 1 ]]; then
             chk_add "$label" 1 ""
         else
