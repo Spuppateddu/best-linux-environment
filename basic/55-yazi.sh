@@ -331,7 +331,9 @@ else
         printf '%s  would write:%s [[plugin.prepend_fetchers]] (git) → %s\n' "$C_DIM" "$C_OFF" "$yazi_toml"
     else
         mkdir -p "$(dirname "$yazi_toml")"
-        printf '%s\n' "$fetchers_toml" > "$yazi_toml"
+        # Append, never `>`: a yazi.toml without fetchers still holds the openers.
+        [[ -s "$yazi_toml" ]] && printf '\n' >> "$yazi_toml"
+        printf '%s\n' "$fetchers_toml" >> "$yazi_toml"
     fi
     ok "yazi.toml → git fetchers wired."
 fi
@@ -343,6 +345,103 @@ fi   # end: git.yazi installed
 # the repo had a viewer of its own; basic/57-image-viewer.sh owns that key now,
 # and migrates the Firefox line it finds in an existing yazi.toml. Two modules
 # writing the same key is how it ends up disagreeing with itself.
+
+# ── 6c. No picture previews over SSH or on a server ──────────────────────────
+# Inside tmux yazi picks sixel; a client that can't draw it gets '+' rows all over
+# the screen. The plugin decides at preview time, so one config fits every PC.
+remote_preview="$HOME/.config/yazi/plugins/remote-preview.yazi/main.lua"
+config_write "$remote_preview" <<'LUA'
+-- Image-like previews (images, PDF, video, fonts) only where a picture can show:
+-- over SSH or with no desktop, tmux paints sixel as '+' rows, so show file info.
+-- BLE_YAZI_IMAGES=1 forces pictures on, =0 forces them off.
+local function remote()
+	local force = os.getenv("BLE_YAZI_IMAGES")
+	if force == "1" then return false end
+	if force == "0" then return true end
+	if os.getenv("SSH_CONNECTION") or os.getenv("SSH_TTY") or os.getenv("SSH_CLIENT") then
+		return true
+	end
+	return not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY"))
+end
+
+-- The built-in previewer this mime would have had without our rule.
+local function builtin(mime)
+	mime = mime or ""
+	if mime:find("^image/svg%+xml") then return "svg" end
+	if mime:find("^image/avif") or mime:find("^image/hei.") or mime:find("^image/jxl") then return "magick" end
+	if mime:find("^image/") then return "image" end
+	if mime:find("^video/") then return "video" end
+	if mime == "application/pdf" then return "pdf" end
+	if mime:find("^font/") or mime == "application/ms-opentype" then return "font" end
+	return "file"
+end
+
+-- A PDF's first page as text, or nil for a scan (no text) or a failure.
+-- First page only and a 2s timeout, so a huge or broken PDF can't hold the worker.
+local function pdf_text(job)
+	local out = Command("timeout")
+		:arg({ "2", "pdftotext", "-f", "1", "-l", "1", "-layout", "-nopgbrk", tostring(job.file.url), "-" })
+		:output()
+	if not out or not out.status.success or not out.stdout:find("%S") then
+		return nil
+	end
+	local lines = {}
+	for line in out.stdout:gmatch("([^\n]*)\n?") do
+		if #lines >= job.area.h then break end
+		lines[#lines + 1] = line
+	end
+	return table.concat(lines, "\n")
+end
+
+local M = {}
+
+function M:peek(job)
+	if remote() then
+		local text = job.mime == "application/pdf" and pdf_text(job)
+		if text then
+			return ya.preview_widget(job, ui.Text(text):area(job.area))
+		end
+		return require("file"):peek(job)
+	end
+	return require(builtin(job.mime)):peek(job)
+end
+
+function M:seek(job)
+	if remote() then return end
+	local p = require(builtin(job.mime))
+	if p.seek then return p:seek(job) end
+end
+
+return M
+LUA
+
+previewers_toml=$(cat <<'TOML'
+[[plugin.prepend_previewers]]
+mime = "{image,video,font}/*"
+run  = "remote-preview"
+
+[[plugin.prepend_previewers]]
+mime = "application/{pdf,ms-opentype}"
+run  = "remote-preview"
+TOML
+)
+yazi_toml="$HOME/.config/yazi/yazi.toml"
+if [[ -f "$yazi_toml" ]] && grep -q 'run  = "remote-preview"' "$yazi_toml"; then
+    skip "yazi.toml already routes picture previews through remote-preview."
+elif [[ -f "$yazi_toml" ]] && grep -Eq '^[[:space:]]*prepend_previewers[[:space:]]*=' "$yazi_toml"; then
+    # An inline array plus our [[tables]] is a duplicate key: yazi would reject the file.
+    warn "yazi.toml has its own prepend_previewers list — add run = \"remote-preview\" by hand."
+else
+    step "Routing picture previews through remote-preview in yazi.toml"
+    if [[ "$DRY_RUN" == true ]]; then
+        printf '%s  would append:%s [[plugin.prepend_previewers]] (remote-preview) → %s\n' "$C_DIM" "$C_OFF" "${yazi_toml/#$HOME/\~}"
+    else
+        mkdir -p "$(dirname "$yazi_toml")"
+        [[ -s "$yazi_toml" ]] && printf '\n' >> "$yazi_toml"
+        printf '%s\n' "$previewers_toml" >> "$yazi_toml"
+    fi
+    ok "yazi.toml → no picture previews over SSH or without a desktop."
+fi
 
 # ── 7. Keep the yazi packages current ────────────────────────────────────────
 # `ya pkg add` only installs, so without this the packages never move. ./boot.sh only.
