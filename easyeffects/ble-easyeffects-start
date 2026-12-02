@@ -30,5 +30,11 @@ done
 [[ "$up" == true ]] || exit 0
 sleep 1
 
+# EasyEffects reads the sound from its sink's monitor, and PipeWire leaves the
+# sink volume off the monitor by default: the volume bar and keys (which move
+# the default sink) would change nothing you hear. This makes the monitor follow
+# the sink volume. Live only: set again on every start.
+pw-cli s easyeffects_sink Props '{ params = [ "monitor.channel-volumes" true ] }' >/dev/null 2>&1
+
 [[ "$first_run" == true ]] && easyeffects -l "$DEFAULT_PRESET" >/dev/null 2>&1
 easyeffects -b 2 >/dev/null 2>&1
