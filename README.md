@@ -966,7 +966,8 @@ repos install into it, and fonts before the tools that render them. Items marked
    a see-through window takes its exact spot, tiled or floating. Only the border
    stays, with just the wallpaper inside it (no name in binary: that shows only
    when `$mod+x` turns the whole workspace off). `$mod+z` on that cover puts the window
-   back. Closing the cover by hand brings the window back too.
+   back. Closing the cover with `$mod+q` closes the hidden window too, in one press
+   (a window that asks to save first comes back, so you can answer).
 20. **`64-lock-screen`** *(desktop)* — `b-lock`, linked into `~/.local/bin`, shows
    `wallpapers/default.jpg`, the login screen's picture, on the lock screen, with a
    sunken gruvbox well in the middle of each monitor. It draws that picture with

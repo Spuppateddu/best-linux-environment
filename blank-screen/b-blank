@@ -129,14 +129,29 @@ on() {
 
 cover_ready() { printf '%s\n' "${XDG_RUNTIME_DIR:-/tmp}/$COVER_CLASS-$1.ready"; }
 
+# The cover KEY was closed by hand ($mod+q): its hidden window closes too, from the scratchpad,
+# so nothing shows. A window that stays open (it asks to save first) comes back, tiled, to answer.
+cover_closed() {
+    local mark="$COVER_MARK$1" id
+    id="$(find_con '(.marks // []) | index($v)' "$mark")"
+    [[ -n "$id" ]] || return 0      # $mod+z closed it: the window is already back
+    i3 "[con_id=$id] kill"
+    for _ in $(seq "${COVER_CLOSE_WAIT:-100}"); do
+        [[ -z "$(find_con '.id == ($v | tonumber)' "$id")" ]] && return 0
+        sleep 0.01
+    done
+    i3 "[con_id=$id] scratchpad show, floating disable, unmark $mark"
+}
+
 # Inside a cover: no cursor, no echo, nothing drawn, so only the wallpaper shows.
-# Closed by hand, it brings its window back first.
+# Closed by hand, it closes its window too.
 # Takes title $2 once hidden, so a rule re-run by an i3 reload never hides it again.
 cover_wait() {
-    local mark="$COVER_MARK$1" ready s
-    ready="$(cover_ready "$1")"
+    local key="$1" ready s=""
+    ready="$(cover_ready "$key")"
     printf '\e[?25l'; stty -echo 2>/dev/null || true
-    trap 'i3 "[con_mark=\"^$mark\$\"] scratchpad show, floating disable, unmark $mark"; exit 0' HUP TERM
+    # Its sleep goes too, or every cover closed by hand leaves one running.
+    trap 'cover_closed "$key"; [[ -n "${s:-}" ]] && kill "$s" 2>/dev/null; exit 0' HUP TERM
     for _ in $(seq 500); do [[ -e "$ready" ]] && break; sleep 0.01; done
     rm -f "$ready"; printf '\e]2;%s\a\e[2J' "$2"
     # Any signal ends the wait early; the sleep itself never wakes the cover.

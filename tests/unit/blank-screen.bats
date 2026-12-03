@@ -204,6 +204,39 @@ fake_alacritty() {
     [ "$(cat "$FAKE_LOG")" = 'i3-msg [con_id=7] border normal 3; [con_id=7] swap container with con_id 9; [con_id=7] unmark _b-cover-55, focus; [con_id=9] kill' ]
 }
 
+# cover_hup: a cover-wait for key 55 starts, then gets the SIGHUP Alacritty sends when $mod+q
+# closes the cover. Con 7, marked _b-cover-55, waits in the scratchpad. With FAKE_KILL_CLOSES
+# set, the fake i3 closes con 7 on "kill", as a window that does not ask anything.
+cover_hup() {
+    local pid
+    export FAKE_TREE="$BATS_TEST_TMPDIR/tree.json" XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR"
+    echo '{"nodes":[{"type":"workspace","name":"3","nodes":[]},
+        {"type":"workspace","name":"__i3_scratch","nodes":[{"id":7,"marks":["_b-cover-55"],"window_properties":{"class":"Alacritty","instance":"Alacritty"}}]}]}' > "$FAKE_TREE"
+    fake_cmd i3-msg '[[ "$1" == -t && "$2" == get_tree ]] && { cat "$FAKE_TREE"; exit; }
+        echo "i3-msg $*" >> "$FAKE_LOG"
+        if [[ -n "${FAKE_KILL_CLOSES:-}" && "$*" == "[con_id=7] kill" ]]; then
+            jq ".nodes[1].nodes = []" "$FAKE_TREE" > "$FAKE_TREE.new" && mv "$FAKE_TREE.new" "$FAKE_TREE"
+        fi; exit 0'
+    : > "$BATS_TEST_TMPDIR/b-blank-cover-55.ready"
+    "$REPO/blank-screen/b-blank" cover-wait 55 vim >/dev/null 2>&1 & pid=$!
+    for _ in $(seq 200); do [ -e "$BATS_TEST_TMPDIR/b-blank-cover-55.ready" ] || break; sleep 0.01; done
+    sleep 0.1
+    kill -HUP "$pid"
+    wait "$pid" || true
+}
+
+@test "cover: \$mod+q on the cover closes the hidden window too, without showing it" {
+    export FAKE_KILL_CLOSES=1
+    cover_hup
+    [ "$(cat "$FAKE_LOG")" = 'i3-msg [con_id=7] kill' ]
+}
+
+@test "cover: a hidden window that will not close (it asks to save) comes back, tiled" {
+    export COVER_CLOSE_WAIT=3
+    cover_hup
+    [ "$(cat "$FAKE_LOG")" = $'i3-msg [con_id=7] kill\ni3-msg [con_id=7] scratchpad show, floating disable, unmark _b-cover-55' ]
+}
+
 @test "cover: a window whose cover is gone comes back tiled" {
     workspaces "3"
     local tree="$BATS_TEST_TMPDIR/tree.json"
