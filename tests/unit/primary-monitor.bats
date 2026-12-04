@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# primary-monitor/b-primary-monitor and the i3 line basic/80-arandr.sh writes for it.
+# primary-monitor/b-primary-monitor.
 
 load helpers
 
@@ -61,19 +61,4 @@ setup() {
     run "$REPO/primary-monitor/b-primary-monitor"
     [ "$status" -eq 0 ]
     [ ! -s "$FAKE_LOG" ]
-}
-
-@test "primary-monitor: the arandr module runs it once per login (exec, not exec_always)" {
-    mkdir -p "$HOME/.i3rc"
-    pkg_status arandr installed
-    local copy="$BATS_TEST_TMPDIR/repo"
-    mkdir -p "$copy/basic" "$copy/max-hz" "$copy/primary-monitor"
-    cp -r "$REPO/lib" "$copy/"
-    cp "$REPO/basic/80-arandr.sh" "$copy/basic/"
-    cp "$REPO/max-hz/b-max-hz" "$copy/max-hz/"
-    cp "$REPO/primary-monitor/b-primary-monitor" "$copy/primary-monitor/"
-    BLE_PROFILE=desktop run bash "$copy/basic/80-arandr.sh" </dev/null
-    [ "$status" -eq 0 ]
-    grep -qx 'exec --no-startup-id ~/.local/bin/b-primary-monitor' "$HOME/.i3rc/11-primary-monitor.local"
-    [ -L "$HOME/.local/bin/b-primary-monitor" ]
 }

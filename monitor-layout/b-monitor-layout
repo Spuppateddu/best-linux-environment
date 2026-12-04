@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# b-monitor-layout — remember the monitor layout and bring it back at login.
+# A layout (which monitors are on, resolution, refresh rate, position, rotation,
+# primary) is saved per set of monitors. A set is told apart by each monitor's
+# EDID (the ID the monitor sends) and the port it is on, so the same monitors on
+# the same ports get the same layout back after a reboot.
+#
+#   b-monitor-layout          i3 runs it at every login and restart
+#                             (~/.i3rc/11-monitor-layout.local). At login: restore
+#                             the saved layout for these monitors, or if there is
+#                             none, external monitor primary on a laptop
+#                             (b-primary-monitor) and the best resolution and rate
+#                             (b-max-hz). Then it stays on and saves every change.
+#                             At an i3 restart it only saves: the session already
+#                             runs one.
+#   b-monitor-layout watch    save the current layout and keep saving changes,
+#                             without restoring anything first.
+#   b-monitor-layout save     save the current layout now.
+#   b-monitor-layout restore  restore the saved layout for these monitors (or the
+#                             best one, as at login).
+#
+# While it watches, plugging in a set of monitors it already knows restores that
+# set's layout, instead of saving the new monitor as off over it.
+# Layouts live in ~/.config/b-monitor-layout, one file per set of monitors.
+set -euo pipefail
+
+DIR="${XDG_CONFIG_HOME:-$HOME/.config}/b-monitor-layout"
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/b-monitor-layout${DISPLAY//[^0-9]/-}.lock"
+INTERVAL="${B_MONITOR_LAYOUT_INTERVAL:-10}"
+
+usage() {
+    echo "Usage: b-monitor-layout [watch|save|restore]   — remember the monitor layout, restore it at login"
+}
+
+# The current layout as xrandr arguments, one output per line, from what X already
+# knows (--current does not probe the monitors, so it is cheap to poll).
+layout() {
+    xrandr --current | awk '
+        function emit() {
+            if (out == "") return
+            if (!on) print "--output " out " --off"
+            else if (mode != "") print "--output " out " --mode " mode " --rate " rate \
+                " --pos " pos " --rotate " rot (primary ? " --primary" : "")
+        }
+        /^[^ \t]/ {
+            emit(); out = ""; on = 0; mode = ""; primary = 0; rot = "normal"
+            if ($2 != "connected") next
+            out = $1; primary = ($3 == "primary")
+            for (j = 3; j <= NF; j++) if ($j ~ /^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$/) {
+                on = 1; split($j, g, "+"); pos = g[2] "x" g[3]
+                if ($(j + 1) ~ /^(left|right|inverted)$/) rot = $(j + 1)
+            }
+            next
+        }
+        out != "" && index($0, "*") {
+            mode = $1
+            for (j = 2; j <= NF; j++) if (index($j, "*")) { rate = $j; gsub(/[*+]/, "", rate) }
+        }
+        END { emit() }
+    ' | sort
+}
+
+# "PORT EDID" for every connected output: the set of monitors, as text.
+monitors() {
+    xrandr --verbose --current | awk '
+        /^[^ \t]/ { if (out != "") print out, edid; out = ""; edid = ""; inedid = 0
+                    if ($2 == "connected") out = $1; next }
+        out != "" && /EDID:/ { inedid = 1; next }
+        inedid && /^[ \t]+[0-9a-f]+[ \t]*$/ { gsub(/[ \t]/, ""); edid = edid $0; next }
+        { inedid = 0 }
+        END { if (out != "") print out, edid }
+    ' | sort
+}
+
+file_for() { echo "$DIR/$(printf '%s\n' "$1" | md5sum | cut -c1-16).layout"; }
+
+save() {
+    local mons cur file
+    mons="$(monitors)"; cur="$(layout)"
+    [[ -n "$mons" && -n "$cur" ]] || return 0
+    file="$(file_for "$mons")"
+    [[ -f "$file" && "$(grep -v '^#' "$file")" == "$cur" ]] && return 0
+    mkdir -p "$DIR"
+    {
+        echo "# Monitors: $(awk '{ printf "%s%s", (NR > 1 ? " " : ""), $1 }' <<< "$mons")"
+        echo "# Saved by b-monitor-layout on $(date '+%F %T'). Delete it to forget the layout."
+        printf '%s\n' "$cur"
+    } > "$file.tmp"
+    mv "$file.tmp" "$file"
+    echo "b-monitor-layout: saved $file"
+}
+
+# The best layout, for monitors it has never seen.
+best() {
+    if command -v b-primary-monitor >/dev/null; then
+        b-primary-monitor || true   # it runs b-max-hz itself
+    elif command -v b-max-hz >/dev/null; then
+        b-max-hz || true
+    fi
+}
+
+restore() {
+    local file args
+    file="$(file_for "$(monitors)")"
+    if [[ ! -f "$file" ]]; then
+        echo "b-monitor-layout: these monitors have no saved layout, using the best one."
+        best
+        save
+        return 0
+    fi
+    args="$(grep -v '^#' "$file")"
+    if [[ "$args" == "$(layout)" ]]; then
+        echo "b-monitor-layout: already at the saved layout."
+        return 0
+    fi
+    # shellcheck disable=SC2086  # one argument per word, as saved
+    if xrandr $args; then
+        echo "b-monitor-layout: restored $file"
+    else
+        echo "b-monitor-layout: xrandr refused $file, using the best layout." >&2
+        best
+        save
+    fi
+}
+
+# Save every change; a different set of monitors gets its own layout back.
+watch() {
+    local last mons last_mons cur
+    save
+    last="$(layout)"; last_mons="$(monitors)"
+    while sleep "$INTERVAL"; do
+        cur="$(layout)" || exit 0   # X is gone: the session ended
+        [[ "$cur" != "$last" ]] || continue
+        mons="$(monitors)"
+        if [[ "$mons" != "$last_mons" && -f "$(file_for "$mons")" ]]; then
+            restore || true
+        else
+            save
+        fi
+        last="$(layout)"; last_mons="$mons"
+    done
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+    save) save ;;
+    restore) restore ;;
+    watch|"")
+        # One watcher per X session. A second one (i3 restart, a re-run) only saves.
+        exec 9>"$LOCK"
+        if ! flock -n 9; then save; exit 0; fi
+        [[ "${1:-}" == watch ]] || restore
+        watch
+        ;;
+    *) usage >&2; exit 2 ;;
+esac

@@ -3,8 +3,8 @@
 # the primary one (screen 1) and put the laptop screen last, on the right.
 # DisplayPort (or DVI) wins over HDMI: laptop + DP + HDMI gives DP | HDMI | laptop.
 # Workspace 1 goes to the primary monitor, workspace 2 to the laptop screen.
-# i3 runs it once per login (exec, not exec_always: ~/.i3rc/11-primary-monitor.local),
-# so a monitor plugged in later is left to ARandR. No laptop screen, or no external
+# b-monitor-layout runs it at login for monitors with no saved layout, so a monitor
+# plugged in later is left to ARandR. No laptop screen, or no external
 # monitor: it changes nothing.
 set -euo pipefail
 
@@ -58,7 +58,8 @@ if command -v i3-msg >/dev/null && i3-msg -t get_version >/dev/null 2>&1; then
     i3-msg "workspace number 1; move workspace to output $primary; workspace number 2; move workspace to output $laptop; workspace number 1" >/dev/null || true
 fi
 
-# xrandr --auto may reset a monitor to 60 Hz: put the highest rate back.
+# xrandr --auto picks the preferred mode, which may be 60 Hz or not the biggest
+# resolution: put the best resolution and highest rate back.
 if command -v b-max-hz >/dev/null; then
     b-max-hz >/dev/null || true
 fi

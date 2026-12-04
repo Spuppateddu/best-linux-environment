@@ -1050,18 +1050,32 @@ repos install into it, and fonts before the tools that render them. Items marked
    falls through to xdg-open and lands in Calc.
 25. **`80-arandr`** *(desktop)* — GUI for xrandr (monitor layout); apt package.
    ARandR shows no refresh rate, and X starts each monitor at its preferred mode,
-   often 60 Hz. So the module also links **`b-max-hz`** (`max-hz/b-max-hz`) into
-   `~/.local/bin` and writes `~/.i3rc/11-max-hz.local`, whose `exec_always` sets
-   every monitor that is on to the highest rate of its current resolution at each
-   i3 login and restart. A monitor that is off stays off. After changing the layout
-   in ARandR, run `b-max-hz` by hand.
-   It also links **`b-primary-monitor`** (`primary-monitor/b-primary-monitor`)
-   and writes `~/.i3rc/11-primary-monitor.local`. That file uses `exec`, so it runs
-   only once, at login. On a laptop with external monitors, an external one becomes
+   often 60 Hz and sometimes not its biggest resolution. So the module links three
+   scripts into `~/.local/bin` and writes `~/.i3rc/11-monitor-layout.local`, whose
+   `exec_always` runs **`b-monitor-layout`** (`monitor-layout/b-monitor-layout`):
+   - **At login** it restores the layout saved for this set of monitors: which
+     ones are on, resolution, refresh rate, position, rotation, primary. A set is
+     told apart by each monitor's EDID (the ID the monitor sends) and its port, so
+     the same monitors on the same ports get the same layout back. Monitors it has
+     never seen get `b-primary-monitor`, then `b-max-hz` (below).
+   - **Then it stays on** and saves every change within 10 seconds (ARandR,
+     `b-max-hz` by hand…). Plugging in a set it already knows restores that set's
+     layout. At an i3 restart it only saves. Layouts are in
+     `~/.config/b-monitor-layout/`, one file per set: delete one to forget it.
+   - By hand: `b-monitor-layout save`, `b-monitor-layout restore`.
+
+   **`b-max-hz`** (`max-hz/b-max-hz`) sets every monitor that is on to
+   its best standard resolution (the plain `WIDTHxHEIGHT` mode with the most pixels;
+   interlaced and custom modes are skipped), then to that resolution's highest rate.
+   Monitors in one row are packed again left to right
+   in the same order, so a bigger one does not overlap its neighbour; other layouts
+   keep their positions. A monitor that is off stays off.
+   **`b-primary-monitor`** (`primary-monitor/b-primary-monitor`):
+   on a laptop with external monitors, an external one becomes
    primary, and the laptop screen goes last, on the right. DisplayPort (or DVI) wins
    over HDMI: laptop + DP + HDMI gives `DP | HDMI | laptop`. Workspace 1 moves to the
    primary and workspace 2 to the laptop. A laptop alone, or a PC with no laptop
-   screen, is left as it is. A monitor plugged in after login is set by hand.
+   screen, is left as it is.
 26. **`90-opencode`** *(secondary)* — [opencode](https://opencode.ai) terminal
    AI coding agent via its official user-local script (installs to
    `~/.local/bin/opencode`). That script is fetched from `opencode.ai` and piped
