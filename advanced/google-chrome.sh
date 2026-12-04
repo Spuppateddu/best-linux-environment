@@ -11,7 +11,7 @@ if [[ "${1:-}" == --uninstall ]]; then
     title "Google Chrome — uninstall"
     apt_remove google-chrome-stable
     remove_files --sudo /etc/apt/sources.list.d/google-chrome.sources \
-        /etc/apt/sources.list.d/google-chrome.list /usr/share/keyrings/google-chrome.gpg
+        /usr/share/keyrings/google-chrome.gpg
     # The ~/.chrome repo's launcher copy: it outlives the package and keeps Chrome in rofi.
     remove_files "$HOME/.local/share/applications/google-chrome.desktop"
     # b-chrome and the AppArmor profile are useless without the browser: go with it.
@@ -37,9 +37,8 @@ else
     # this same file, so one source survives instead of a duplicate apt warns about.
     keyring=/usr/share/keyrings/google-chrome.gpg
     sources=/etc/apt/sources.list.d/google-chrome.sources
-    legacy=/etc/apt/sources.list.d/google-chrome.list
 
-    if [[ -f "$keyring" && ( -f "$sources" || -f "$legacy" ) ]]; then
+    if [[ -f "$keyring" && -f "$sources" ]]; then
         skip "Google's apt repo already configured."
     elif [[ "$DRY_RUN" == true ]]; then
         printf '%s  would add key:%s linux_signing_key.pub → %s\n' "$C_DIM" "$C_OFF" "$keyring"
@@ -68,13 +67,6 @@ SOURCES
     has_cmd xdg-settings && before="$(xdg-settings get default-web-browser 2>/dev/null || true)"
 
     apt_ensure google-chrome-stable
-
-    # A Chrome deb old enough to write its own .list instead of rewriting the
-    # file above leaves two sources for one repo — apt says so at every update.
-    if [[ "$DRY_RUN" != true && -f "$sources" && -f "$legacy" ]] && can_sudo; then
-        sudo rm -f "$sources" \
-            && ok "Dropped our copy of the apt source — Chrome maintains its own."
-    fi
 
     if [[ -n "$before" && "$DRY_RUN" != true ]]; then
         after="$(xdg-settings get default-web-browser 2>/dev/null || true)"

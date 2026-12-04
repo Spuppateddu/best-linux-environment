@@ -32,7 +32,7 @@ fake_okular() { fake_cmd okular 'exit 0'; pkg_status okular installed; }
     grep -qF "$MD_RULE" "$YAZI_TOML"
 }
 
-@test "75-pdf-viewer: a yazi.toml from before markdown gets the rule once" {
+@test "75-pdf-viewer: an existing prepend_rules gets the markdown rule once" {
     fake_okular
     mkdir -p "$(dirname "$YAZI_TOML")"
     printf '%s\n' '[opener]' 'pdf = [' \

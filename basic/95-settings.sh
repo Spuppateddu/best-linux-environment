@@ -108,10 +108,27 @@ CURSOR_HEX="$(color_hex "$BLE_CURSOR_COLOR")"
 U8="$(color_fallback8 "$U256")"; P8="$(color_fallback8 "$P256")"
 UZ="$(color_zsh_name "$U8")";    PZ="$(color_zsh_name "$P8")"
 
+# i3's two colours, in every spelling the surfaces below need. The rule they all
+# follow: the PRIMARY one (focused) for the important thing — focus, the
+# selection, the current match, the active row or tab; the SECONDARY one
+# (unfocused) for the less important one — the other matches, a hover, the rest
+# of a bar. Each comes with the text that reads on it (white or near-black).
+# Empty when the key is (no roll on this path leaves it so, but a surface skips
+# rather than writes "#" then).
+F_HEX=""; F_TXT=""; F_256=""; F_TXT256=""
+S_HEX=""; S_TXT=""; S_256=""; S_TXT256=""
+if [[ -n "$BLE_I3_BORDER_COLOR" ]]; then
+    F_HEX="$(color_hex "$BLE_I3_BORDER_COLOR")"; F_TXT="$(color_text_on "$BLE_I3_BORDER_COLOR")"
+    F_256="$(color_to256 "$BLE_I3_BORDER_COLOR")"; F_TXT256="$(color_to256 "#$F_TXT")"
+fi
+if [[ -n "$BLE_I3_UNFOCUSED_COLOR" ]]; then
+    S_HEX="$(color_hex "$BLE_I3_UNFOCUSED_COLOR")"; S_TXT="$(color_text_on "$BLE_I3_UNFOCUSED_COLOR")"
+    S_256="$(color_to256 "$BLE_I3_UNFOCUSED_COLOR")"; S_TXT256="$(color_to256 "#$S_TXT")"
+fi
+
 # ── 2. the shared aliases ────────────────────────────────────────────────────
 # Checked before it is copied anywhere: this file ends up sourced by every new
 # shell, and a syntax error in it means no shell on this machine has a prompt.
-aliases_retire
 ALIAS_BODY=""
 for f in "$BLE_ALIASES_SHARED" "$BLE_ALIASES_LOCAL"; do
     [[ -s "$f" ]] || continue
@@ -285,7 +302,27 @@ shell_file() {
         printf 'export EDITOR=%q\n' "$BLE_EDITOR"
         printf 'export VISUAL=%q\n' "$BLE_EDITOR"
     fi
-    [[ -z "$BLE_EDITOR" ]] && \
+    if [[ -n "$F_HEX" && -n "$S_HEX" ]]; then
+        # fzf (Ctrl-R, Ctrl-T, vim's :Files, yazi's z): the picked row and the
+        # pointer in i3's focused colour, the matched letters and the prompt in
+        # its unfocused one. Exact on a truecolor terminal, the nearest of the
+        # 256 elsewhere — the same choice the prompt makes.
+        printf '# fzf: the picked row in BLE_I3_BORDER_COLOR, matches and prompt in BLE_I3_UNFOCUSED_COLOR.\n'
+        printf 'if [ "$COLORTERM" = truecolor ] || [ "$COLORTERM" = 24bit ]; then\n'
+        printf '    export FZF_DEFAULT_OPTS="--color=bg+:#%s,fg+:#%s,hl+:#%s,pointer:#%s,marker:#%s,hl:#%s,prompt:#%s,info:#%s"\n' \
+            "$F_HEX" "$F_TXT" "$F_TXT" "$F_HEX" "$S_HEX" "$S_HEX" "$S_HEX" "$S_HEX"
+        printf 'else\n'
+        printf '    export FZF_DEFAULT_OPTS="--color=bg+:%s,fg+:%s,hl+:%s,pointer:%s,marker:%s,hl:%s,prompt:%s,info:%s"\n' \
+            "$F_256" "$F_TXT256" "$F_TXT256" "$F_256" "$S_256" "$S_256" "$S_256" "$S_256"
+        printf 'fi\n'
+        # lazygit reads a list of config files, the last winning; both must
+        # exist, or it refuses to start. 95-settings writes the second one.
+        printf '# lazygit: its own config.yml, then the border colours from settings.local.\n'
+        printf 'if [ -f "$HOME/.config/lazygit/config.yml" ] && [ -f "$HOME/.config/lazygit/focus.local.yml" ]; then\n'
+        printf '    export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/lazygit/focus.local.yml"\n'
+        printf 'fi\n'
+    fi
+    [[ -z "$BLE_EDITOR$F_HEX" ]] && \
         printf '# Nothing set in settings.local — nothing exported.\n'
     printf '\n'
 
@@ -542,6 +579,174 @@ EOF
     CHANGED_TMUX="$GEN_CHANGED"
 fi
 
+# ── 4d. the other apps: i3's two colours, primary for the important thing ────
+# Every block below follows the rule set at the top: BLE_I3_BORDER_COLOR for
+# focus, the selection, the current match; BLE_I3_UNFOCUSED_COLOR for the less
+# important thing next to it. Each one writes a file this repo owns whole, read
+# by the app after its own config — except the two noted, which edit one key.
+GEN_HEAD="Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR and BLE_I3_UNFOCUSED_COLOR. Do NOT edit."
+
+# Vim: the selection and the current search match focused, the other matches
+# unfocused. colorscheme.vim sources it from a ColorScheme autocmd, so a running
+# vim takes it at its next :colorscheme, a new one at once.
+VIMDIR="$HOME/.vim"
+if [[ ! -d "$VIMDIR" ]]; then
+    skip "${VIMDIR/#$HOME/\~} not cloned yet — no vim selection colour to set (./setup.sh clones it)."
+elif [[ -z "$F_HEX" || -z "$S_HEX" ]]; then
+    drop_gen "$VIMDIR/focus.local.vim" "~/.vim/config_files/colorscheme.vim"
+elif hooked "$VIMDIR/config_files/colorscheme.vim" "focus.local.vim"; then
+    write_gen "$VIMDIR/focus.local.vim" <<EOF
+" $GEN_HEAD
+" The selection and the current match: BLE_I3_BORDER_COLOR. The other matches: BLE_I3_UNFOCUSED_COLOR.
+highlight Visual    guibg=#$F_HEX guifg=#$F_TXT gui=NONE ctermbg=$F_256 ctermfg=$F_TXT256 cterm=NONE
+highlight IncSearch guibg=#$F_HEX guifg=#$F_TXT gui=bold ctermbg=$F_256 ctermfg=$F_TXT256 cterm=bold
+silent! highlight CurSearch guibg=#$F_HEX guifg=#$F_TXT gui=bold ctermbg=$F_256 ctermfg=$F_TXT256 cterm=bold
+highlight Search    guibg=#$S_HEX guifg=#$S_TXT gui=NONE ctermbg=$S_256 ctermfg=$S_TXT256 cterm=NONE
+EOF
+fi
+
+# Yazi: the hovered row and the open tab focused, the hovered row of the parent
+# and preview columns unfocused. theme.toml is 55-yazi's file (the flavor, the
+# file colours) and yazi reads no other, so this one block in it is ours: marked,
+# replaced whole, and kept by 55-yazi when it rewrites the rest.
+YAZI_THEME="$HOME/.config/yazi/theme.toml"
+YAZI_BEGIN="# >>> best-linux-environment: BLE_I3_BORDER_COLOR and BLE_I3_UNFOCUSED_COLOR (95-settings). Do NOT edit."
+YAZI_END="# <<< best-linux-environment"
+if [[ ! -f "$YAZI_THEME" ]]; then
+    skip "No ${YAZI_THEME/#$HOME/\~} yet — no yazi colours to set (55-yazi writes it)."
+else
+    yazi_rest="$(sed "/^# >>> best-linux-environment/,/^# <<< best-linux-environment/d" "$YAZI_THEME")"
+    yazi_new="$yazi_rest"
+    if [[ -n "$F_HEX" && -n "$S_HEX" ]]; then
+        yazi_new="$yazi_rest
+
+$YAZI_BEGIN
+[indicator]
+current = { fg = \"#$F_TXT\", bg = \"#$F_HEX\" }
+parent  = { fg = \"#$S_TXT\", bg = \"#$S_HEX\" }
+preview = { fg = \"#$S_TXT\", bg = \"#$S_HEX\" }
+padding = { open = \"█\", close = \"█\" }
+
+[tabs]
+active = { fg = \"#$F_TXT\", bg = \"#$F_HEX\", bold = true }
+$YAZI_END"
+    fi
+    if [[ "$yazi_new" == "$(cat "$YAZI_THEME")" ]]; then
+        skip "${YAZI_THEME/#$HOME/\~} colours already current."
+    elif [[ "$DRY_RUN" == true ]]; then
+        printf '%s  would update:%s the colour block in %s\n' "$C_DIM" "$C_OFF" "${YAZI_THEME/#$HOME/\~}"
+    else
+        printf '%s\n' "$yazi_new" > "$YAZI_THEME"
+        ok "Yazi colours → ${YAZI_THEME/#$HOME/\~} (a new yazi shows them)."
+    fi
+fi
+
+# lazygit: the focused panel's border focused, the border while you search
+# unfocused. The shell file above lists this after config.yml in LG_CONFIG_FILE;
+# lazygit refuses a listed file that is missing, so an empty config.yml is made.
+LG_DIR="$HOME/.config/lazygit"
+if ! has_cmd lazygit && [[ ! -x "$HOME/.local/bin/lazygit" ]]; then
+    skip "lazygit not installed — no border colour to set."
+elif [[ -z "$F_HEX" || -z "$S_HEX" ]]; then
+    drop_gen "$LG_DIR/focus.local.yml" "LG_CONFIG_FILE"
+else
+    if [[ ! -e "$LG_DIR/config.yml" && "$DRY_RUN" != true ]]; then
+        mkdir -p "$LG_DIR" && : > "$LG_DIR/config.yml"
+    fi
+    write_gen "$LG_DIR/focus.local.yml" <<EOF
+# $GEN_HEAD
+gui:
+  theme:
+    activeBorderColor:
+      - '#$F_HEX'
+      - bold
+    searchingActiveBorderColor:
+      - '#$S_HEX'
+      - bold
+EOF
+fi
+
+# ncmpcpp: the part of the song played focused, the rest unfocused. ncmpcpp reads
+# ~/.config/ncmpcpp/config (the i3 repo's) and then this one; it refuses an option
+# set in both, which is why the i3 repo leaves these two out.
+if ! has_cmd ncmpcpp; then
+    skip "ncmpcpp not installed — no progress bar colour to set."
+elif [[ -z "$F_256" || -z "$S_256" ]]; then
+    drop_gen "$HOME/.ncmpcpp/config" "ncmpcpp"
+elif hooked "$HOME/.config/ncmpcpp/config" "best-linux-environment writes"; then
+    write_gen "$HOME/.ncmpcpp/config" <<EOF
+# $GEN_HEAD
+progressbar_elapsed_color = "$F_256"
+progressbar_color         = "$S_256"
+EOF
+fi
+
+# ini_set FILE KEY VALUE  — set KEY=VALUE under [General] of an app's own ini file,
+# leaving every other line alone. For the files an app writes itself.
+ini_set() {
+    local f="$1" key="$2" value="$3"
+    if [[ -f "$f" ]] && grep -qxF "$key=$value" "$f"; then return 1; fi
+    [[ "$DRY_RUN" == true ]] && {
+        printf '%s  would set:%s %s=%s in %s\n' "$C_DIM" "$C_OFF" "$key" "$value" "${f/#$HOME/\~}"; return 1; }
+    mkdir -p "$(dirname "$f")"
+    [[ -f "$f" ]] || printf '[General]\n' > "$f"
+    grep -qx '\[General\]' "$f" || printf '[General]\n' >> "$f"
+    if grep -q "^$key=" "$f"; then
+        sed -i "s|^$key=.*|$key=$value|" "$f"
+    else
+        sed -i "/^\[General\]\$/a $key=$value" "$f"
+    fi
+    return 0
+}
+
+# Flameshot: the frame of the area you capture and its buttons focused, the
+# picked tool unfocused. Its own ini, which its settings dialog also writes: only
+# these two keys are touched. A running flameshot watches the file.
+if ! has_cmd flameshot; then
+    skip "flameshot not installed — no capture colour to set."
+elif [[ -n "$F_HEX" && -n "$S_HEX" ]]; then
+    FS_INI="$HOME/.config/flameshot/flameshot.ini"
+    fs_changed=false
+    ini_set "$FS_INI" uiColor "#$F_HEX" && fs_changed=true
+    ini_set "$FS_INI" contrastUiColor "#$S_HEX" && fs_changed=true
+    [[ "$fs_changed" == true ]] && ok "Flameshot colours → ${FS_INI/#$HOME/\~}."
+    [[ "$fs_changed" == false && "$DRY_RUN" != true ]] && skip "Flameshot colours already current."
+fi
+
+# The lock screen: a ring in the focused colour round the well i3lock types in.
+# b-lock reads this file, and draws its picture again when it changes.
+if is_server; then
+    :
+elif [[ -z "$F_HEX" ]]; then
+    drop_gen "$HOME/.config/b-lock/focus.local" "b-lock"
+else
+    write_gen "$HOME/.config/b-lock/focus.local" <<< "$F_HEX"
+    CHANGED_LOCK="$GEN_CHANGED"
+fi
+
+# The login screen: the focused password field, its selection and the Log In
+# button in the focused colour. A root file, so it needs sudo: a boot run has
+# none and leaves the last one (or 30-lightdm's empty one) in place.
+LOGIN_FOCUS=/usr/share/themes/BLE-Retro/gtk-3.0/focus.local.css
+if is_server || [[ ! -d "$(dirname "$LOGIN_FOCUS")" ]]; then
+    :
+elif [[ -n "$F_HEX" ]]; then
+    login_new="/* $GEN_HEAD */
+@define-color accent    #$F_HEX;
+@define-color on_accent #$F_TXT;"
+    if [[ "$login_new" == "$(cat "$LOGIN_FOCUS" 2>/dev/null)" ]]; then
+        skip "Login screen colour already current."
+    elif [[ "$DRY_RUN" != true ]] && ! can_sudo; then
+        skip "No sudo — the login screen keeps its colour until ./setup.sh."
+    else
+        login_tmp="$(mktemp)"
+        printf '%s\n' "$login_new" > "$login_tmp"
+        install_root_file 0644 "$login_tmp" "$LOGIN_FOCUS" \
+            && { [[ "$DRY_RUN" == true ]] || ok "Login screen colour → $LOGIN_FOCUS (next logout)."; } || true
+        rm -f "$login_tmp"
+    fi
+fi
+
 # ── 5. i3: the window colours, the title bars ──────────────────────────────
 I3="$HOME/.i3rc"
 if [[ ! -d "$I3" ]]; then
@@ -549,14 +754,10 @@ if [[ ! -d "$I3" ]]; then
 elif ! grep -Fq 'include ~/.i3rc/*.local' "$I3/config" 2>/dev/null; then
     warn "${I3/#$HOME/\~}/config does not include ~/.i3rc/*.local — pull that repo, the hook lives there."
 else
-    # Left by older runs, for the $mod+c agent key that is gone.
-    drop_gen "$I3/05-agent.local" "~/.i3rc/config"
-    CHANGED_I3="$GEN_CHANGED"
-
     # The window colours. Always written: the roll above always leaves both
     # i3 keys with a value, so there is no "unset" case to drop.
     write_gen "$I3/06-colors.local" <<< "$(i3_colors_file)"
-    [[ "$GEN_CHANGED" == true ]] && CHANGED_I3=true
+    CHANGED_I3="$GEN_CHANGED"
 
     # The title bars. The file's presence is the flag, for i3 and for the
     # tiling switch alike — there is no "titles on" file, only its absence.
@@ -651,13 +852,24 @@ EOF
 EOF
     fi
 
-    # GTK menus hover in the focused colour. A running app keeps its old CSS.
+    # GTK: menus hover, selected rows and selected text in the focused colour
+    # (cat_accent is what gtk.css and retro.css paint them with; the theme_*
+    # pair is what GTK3 apps on the stock theme use); a row under the mouse
+    # that is not selected gets the unfocused one, faintly. A running app
+    # keeps its old CSS.
     for gtk_dir in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"; do
         hooked "$gtk_dir/gtk.css" "focus.local.css" || continue
         write_gen "$gtk_dir/focus.local.css" <<EOF
-/* Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR. Do NOT edit. */
+/* Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR and BLE_I3_UNFOCUSED_COLOR. Do NOT edit. */
 @define-color cat_accent    $focus_hex;
 @define-color cat_on_accent $focus_text;
+@define-color cat_second    $second_hex;
+@define-color theme_selected_bg_color $focus_hex;
+@define-color theme_selected_fg_color $focus_text;
+selection { background-color: $focus_hex; color: $focus_text; }
+listview > row:hover:not(:selected),
+.navigation-sidebar > row:hover:not(:selected),
+treeview.view:hover:not(:selected) { background-color: alpha($second_hex, 0.35); }
 EOF
     done
 
@@ -709,7 +921,7 @@ EOF
     fi
 fi
 
-# ── 6. Firefox: its own title bar ────────────────────────────────────────────
+# ── 6. Firefox: its own title bar, its selection colours ────────────────────
 # The repo's install.sh appends user.settings.local.js to user.js, where the
 # last pref wins — same trick fonts.local uses next door for the sizes.
 FF="$HOME/.firefox"
@@ -717,14 +929,33 @@ CHANGED_FIREFOX=false
 if [[ ! -d "$FF" ]]; then
     skip "${FF/#$HOME/\~} not cloned yet — no Firefox pref to set (./setup.sh clones it)."
 elif hooked "$FF/install.sh" "user.settings.local.js"; then
+    FF_PREFS=""
     if [[ -n "$BLE_FIREFOX_TITLEBAR" ]]; then
         # 1 puts the tabs in the title bar, so Firefox draws none of its own; 0
         # gives it back. i3 draws a title bar of its own either way.
         [[ "$BLE_FIREFOX_TITLEBAR" == true ]] && IN_TITLEBAR=0 || IN_TITLEBAR=1
+        FF_PREFS+="// BLE_FIREFOX_TITLEBAR
+user_pref(\"browser.tabs.inTitlebar\", $IN_TITLEBAR);
+"
+    fi
+    if [[ -n "$F_HEX" && -n "$S_HEX" ]]; then
+        # Selected text and the current find-in-page match in the focused colour,
+        # the other matches of "Highlight All" in the unfocused one.
+        FF_PREFS+="// BLE_I3_BORDER_COLOR: selected text and the current find match
+user_pref(\"ui.highlight\", \"#$F_HEX\");
+user_pref(\"ui.highlighttext\", \"#$F_TXT\");
+user_pref(\"ui.textSelectAttentionBackground\", \"#$F_HEX\");
+user_pref(\"ui.textSelectAttentionForeground\", \"#$F_TXT\");
+// BLE_I3_UNFOCUSED_COLOR: the other matches of Highlight All
+user_pref(\"ui.textHighlightBackground\", \"#$S_HEX\");
+user_pref(\"ui.textHighlightForeground\", \"#$S_TXT\");
+"
+    fi
+    if [[ -n "$FF_PREFS" ]]; then
         write_gen "$FF/user.settings.local.js" <<EOF
-// Written by best-linux-environment — settings.local, BLE_FIREFOX_TITLEBAR.
-// Do NOT edit: every run rewrites it. Change the key there, then re-run.
-user_pref("browser.tabs.inTitlebar", $IN_TITLEBAR);
+// Written by best-linux-environment — settings.local.
+// Do NOT edit: every run rewrites it. Change the keys there, then re-run.
+$FF_PREFS
 EOF
     else
         drop_gen "$FF/user.settings.local.js" "~/.firefox/user.js"
@@ -839,6 +1070,12 @@ fi
 if [[ "${CHANGED_DUNST:-false}" == true ]] && has_cmd dunstctl && pgrep -x dunst >/dev/null 2>&1; then
     dunstctl reload >/dev/null 2>&1 && ok "Notifications reloaded — new frame colour." \
         || warn "dunst reload failed."
+fi
+
+# The lock picture carries the ring: draw it now, so the next lock does not wait.
+if [[ "${CHANGED_LOCK:-false}" == true && -n "${DISPLAY:-}" ]] && has_cmd b-lock; then
+    b-lock image >/dev/null 2>&1 && ok "Lock screen redrawn — new ring colour." \
+        || skip "Could not redraw the lock picture now — b-lock draws it at the next lock."
 fi
 
 # Firefox reads its prefs out of the profile, and only its own install.sh puts

@@ -198,7 +198,7 @@ register() {
     # opencode — the "mcp" key of its global config. jq can't read JSONC comments,
     # so a commented file is left alone with the block to paste.
     oc_dir="$HOME/.config/opencode"
-    if ! { have_local_bin opencode || have_opencode_bin || has_cmd opencode; }; then
+    if ! { have_opencode_bin || has_cmd opencode; }; then
         skip "opencode not installed — nothing to register."
     else
         oc_cfg="$oc_dir/opencode.jsonc"

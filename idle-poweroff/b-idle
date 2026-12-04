@@ -14,7 +14,6 @@ Usage: b-idle [status|keep [NAME]|on [NAME]|holds|log]
   on         release every hold, yours and anybody else's
   holds      list the holds in force and how long each has left
   log        what it has actually done, from the journal
-  off NAME   old name of `keep`: the same 3 h hold, no longer "until reboot"
 
 A hold never lasts more than 3 h (HOLD_MINUTES in /etc/idle-poweroff.conf).
 `keep` again sets it back to 3 h from NOW; it never adds up, so a machine is
@@ -29,7 +28,6 @@ EOF
 
 BIN=${IDLE_POWEROFF_BIN:-/usr/local/sbin/idle-poweroff}
 STATE=${IDLE_POWEROFF_STATE_DIR:-/run/idle-poweroff}
-FLAG="$STATE/disabled"
 HOLDS="$STATE/holds"
 CONF=${IDLE_POWEROFF_CONF:-/etc/idle-poweroff.conf}
 # The timer reads the same setting; it is the one that enforces it.
@@ -110,25 +108,25 @@ release() {
 
 release_all() {
     local f left=false
-    for f in "$HOLDS"/* "$FLAG"; do
+    for f in "$HOLDS"/*; do
         [ -e "$f" ] || [ -L "$f" ] || continue
         rm -f "$f" 2>/dev/null || left=true
     done
     if [ "$left" = true ]; then
-        as_root sh -c 'rm -f "$1"/* "$2"' sh "$HOLDS" "$FLAG" || return 1
+        as_root sh -c 'rm -f "$1"/*' sh "$HOLDS" || return 1
     fi
     printf 'idle-poweroff: every hold released, active again.\n'
 }
 
 list_holds() {
     local f left name found=false
-    for f in "$HOLDS"/* "$FLAG"; do
+    for f in "$HOLDS"/*; do
         [ -f "$f" ] && [ ! -L "$f" ] || continue
         left=$(left_of "$f") || continue
         # Expired or dated in the future: the timer ignores both.
         [ "$left" -gt 0 ] && [ "$left" -le "$HOLD_SECS" ] || continue
         found=true
-        name=${f##*/}; [ "$f" = "$FLAG" ] && name="disabled (old b-idle off)"
+        name=${f##*/}
         printf '%-24s %s left, made %s\n' "$name" "$(human "$left")" "$(cat "$f" 2>/dev/null)"
     done
     [ "$found" = true ] || printf 'no holds\n'
@@ -136,7 +134,7 @@ list_holds() {
 
 case "${1:-status}" in
     status) status ;;
-    keep|off) name=${2:-manual}; hold_name "$name" && hold "$name" ;;
+    keep) name=${2:-manual}; hold_name "$name" && hold "$name" ;;
     on)     if [ -n "${2:-}" ]; then hold_name "$2" && release "$2"; else release_all; fi ;;
     holds)  list_holds ;;
     log)    journalctl -t idle-poweroff -n 30 --no-pager ;;

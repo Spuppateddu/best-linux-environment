@@ -79,7 +79,6 @@ STATE_DIR=${IDLE_POWEROFF_STATE_DIR:-/run/idle-poweroff}
 IDLE_SINCE="$STATE_DIR/idle-since"
 SSH_LAST="$STATE_DIR/ssh-last"
 WARNED="$STATE_DIR/warned"
-DISABLED="$STATE_DIR/disabled"
 # One file per hold, `b-idle keep NAME`. Sticky and world-writable, like /tmp, so
 # an agent can hold the machine over ssh without sudo — and can only release the
 # holds it made itself.
@@ -423,13 +422,12 @@ x_idle() {
 }
 
 # The live `b-idle keep NAME` holds, as "SECONDS-LEFT NAMES"; fails when none.
-# Each lasts HOLD_SECS from its file's mtime, whoever wrote it and with whatever
-# b-idle version, so no hold, old or new, keeps the machine up for good. The old
-# `disabled` flag gets the same treatment. Only plain files count: anyone can
+# Each lasts HOLD_SECS from its file's mtime, whoever wrote it, so no hold keeps
+# the machine up for good. Only plain files count: anyone can
 # write there, so a symlink is never followed.
 held_by() {
     local f mtime left max=0 names=""
-    for f in "$HOLDS"/* "$DISABLED"; do
+    for f in "$HOLDS"/*; do
         [ -f "$f" ] && [ ! -L "$f" ] || continue
         mtime=$(stat -c %Y "$f" 2>/dev/null) || continue
         left=$(( mtime + HOLD_SECS - NOW ))

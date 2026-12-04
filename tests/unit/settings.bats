@@ -217,18 +217,6 @@ example() { printf '%s\n' "$@" > "$BATS_TEST_TMPDIR/settings.local.example"; }
     [ "$(grep -c '^BLE_I3_TITLEBAR=' "$f")" -eq 1 ]
 }
 
-@test "95-settings: the old agent keys leave settings.local, and 05-agent.local goes" {
-    mkdir -p "$HOME/.i3rc"
-    echo 'set $agent claude' > "$HOME/.i3rc/05-agent.local"
-    run_settings BLE_EDITOR=vim BLE_AGENT=claude '#BLE_AGENT_DESK=~/desk'
-    [ "$status" -eq 0 ]
-    [[ "$output" != *"unknown key"* ]]
-    f="$BATS_TEST_TMPDIR/settings.local"
-    ! grep -q 'BLE_AGENT' "$f"
-    grep -qx 'BLE_EDITOR=vim' "$f"
-    [ ! -e "$HOME/.i3rc/05-agent.local" ]
-}
-
 @test "95-settings: a key you commented out is not added back" {
     example 'BLE_I3_DESKTOP=floating'
     run_settings '#BLE_I3_DESKTOP=tiling'
@@ -552,19 +540,6 @@ fake_xinput() {
     [[ "$output" == *"after: /"* ]]
 }
 
-@test "95-settings: the b-temp and fn blocks older runs appended leave aliases.local" {
-    printf "alias ll='ls -l'\n\n%s\n%s\n%s\n\n%s\n%s\n%s\n" \
-        '# CPU/GPU temperature logger (temperature-logger). Added by' \
-        '# best-linux-environment because this machine has temps installed.' \
-        'alias b-temp="temps"' \
-        '# Quick scratch note: create/open ~/fastnote.txt in vim. Added by' \
-        '# best-linux-environment.' \
-        "alias fn='touch ~/fastnote.txt && vim ~/fastnote.txt'" > "$BATS_TEST_TMPDIR/aliases.local"
-    run_settings BLE_EDITOR=vim
-    [ "$status" -eq 0 ]
-    [ "$(cat "$BATS_TEST_TMPDIR/aliases.local")" = "alias ll='ls -l'" ]
-}
-
 @test "95-settings: ~/.bashrc says where aliases go, once" {
     mkdir -p "$HOME/.bash"; touch "$HOME/.bash/bashrc" "$HOME/.bashrc"
     run_settings BLE_EDITOR=vim
@@ -577,4 +552,135 @@ fake_xinput() {
     run_settings BLE_EDITOR=vim
     [ "$status" -eq 0 ]
     [ -f "$BATS_TEST_TMPDIR/aliases.local" ] && [ ! -s "$BATS_TEST_TMPDIR/aliases.local" ]
+}
+
+# ── the other apps: primary for the important thing, secondary for the rest ──
+# #0f3d7c is dark (white text, nearest 256: 24); 178 is #d7af00, light (text 1d2021).
+
+@test "95-settings: vim's selection and current match are focused, other matches unfocused" {
+    mkdir -p "$HOME/.vim/config_files"
+    echo 'autocmd ColorScheme * silent! source ~/.vim/focus.local.vim' > "$HOME/.vim/config_files/colorscheme.vim"
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    f="$HOME/.vim/focus.local.vim"
+    grep -qx 'highlight Visual    guibg=#0f3d7c guifg=#ffffff gui=NONE ctermbg=24 ctermfg=231 cterm=NONE' "$f"
+    grep -q '^highlight IncSearch guibg=#0f3d7c ' "$f"
+    grep -q '^highlight Search    guibg=#d7af00 guifg=#1d2021 .*ctermbg=178 ' "$f"
+}
+
+@test "95-settings: no vim colour file while colorscheme.vim does not source it" {
+    mkdir -p "$HOME/.vim/config_files"
+    echo '" nothing' > "$HOME/.vim/config_files/colorscheme.vim"
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    [ ! -e "$HOME/.vim/focus.local.vim" ]
+    [[ "$output" == *"does not load focus.local.vim"* ]]
+}
+
+@test "95-settings: Firefox selects in the focused colour, highlights all in the unfocused one" {
+    mkdir -p "$HOME/.firefox"
+    echo 'cat user.settings.local.js' > "$HOME/.firefox/install.sh"
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178 BLE_FIREFOX_TITLEBAR=false
+    [ "$status" -eq 0 ]
+    f="$HOME/.firefox/user.settings.local.js"
+    grep -qx 'user_pref("browser.tabs.inTitlebar", 1);' "$f"
+    grep -qx 'user_pref("ui.highlight", "#0f3d7c");' "$f"
+    grep -qx 'user_pref("ui.highlighttext", "#ffffff");' "$f"
+    grep -qx 'user_pref("ui.textHighlightBackground", "#d7af00");' "$f"
+}
+
+@test "95-settings: GTK selections focused, a hovered row faintly unfocused" {
+    mkdir -p "$HOME/.config/gtk-4.0"
+    echo '@import url("focus.local.css");' > "$HOME/.config/gtk-4.0/gtk.css"
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    f="$HOME/.config/gtk-4.0/focus.local.css"
+    grep -qx '@define-color theme_selected_bg_color #0f3d7c;' "$f"
+    grep -qx 'selection { background-color: #0f3d7c; color: #ffffff; }' "$f"
+    grep -q 'background-color: alpha(#d7af00, 0.35)' "$f"
+}
+
+@test "95-settings: yazi's block is added once, replaced on a change, and the rest kept" {
+    mkdir -p "$HOME/.config/yazi"
+    printf '[flavor]\ndark = "gruvbox-dark"\n' > "$HOME/.config/yazi/theme.toml"
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    f="$HOME/.config/yazi/theme.toml"
+    grep -qx 'current = { fg = "#ffffff", bg = "#0f3d7c" }' "$f"
+    grep -qx 'parent  = { fg = "#1d2021", bg = "#d7af00" }' "$f"
+    grep -qx 'dark = "gruvbox-dark"' "$f"
+    run_settings 'BLE_I3_BORDER_COLOR=#7c0f3d' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$(grep -c '^\[indicator\]' "$f")" -eq 1 ]
+    grep -q 'bg = "#7c0f3d"' "$f"
+    ! grep -q '0f3d7c' "$f"
+    run_settings 'BLE_I3_BORDER_COLOR=#7c0f3d' BLE_I3_UNFOCUSED_COLOR=178
+    [[ "$output" == *"colours already current"* ]]
+}
+
+@test "55-yazi: a rewrite of theme.toml keeps 95-settings' colour block" {
+    ble '
+        theme="$HOME/theme.toml"
+        printf "[flavor]\ndark = \"x\"\n\n# >>> best-linux-environment: test\n[tabs]\n# <<< best-linux-environment\n" > "$theme"
+        focus_block="$(sed -n "/^# >>> best-linux-environment/,/^# <<< best-linux-environment/p" "$theme")"
+        BLE_FORCE=true config_write "$theme" --seed <<TOML
+[flavor]
+dark = "x"${focus_block:+
+
+$focus_block}
+TOML
+        echo "written=$CONFIG_WRITTEN"'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"written=false"* ]]
+    grep -qx '# >>> best-linux-environment: test' "$HOME/theme.toml"
+}
+
+@test "95-settings: fzf and lazygit get the colours from the shell file" {
+    mkdir -p "$HOME/.bash"; touch "$HOME/.bash/bashrc"
+    fake_cmd lazygit 'true'
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    gen="$HOME/.bash/bash-ble.local"
+    grep -qF 'export FZF_DEFAULT_OPTS="--color=bg+:#0f3d7c,fg+:#ffffff,hl+:#ffffff,pointer:#0f3d7c,marker:#d7af00,hl:#d7af00,prompt:#d7af00,info:#d7af00"' "$gen"
+    grep -qF 'export FZF_DEFAULT_OPTS="--color=bg+:24,fg+:231,' "$gen"
+    grep -qF 'export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/lazygit/focus.local.yml"' "$gen"
+    grep -qx "      - '#0f3d7c'" "$HOME/.config/lazygit/focus.local.yml"
+    grep -qx "      - '#d7af00'" "$HOME/.config/lazygit/focus.local.yml"
+    [ -e "$HOME/.config/lazygit/config.yml" ]
+}
+
+@test "95-settings: ncmpcpp's bar takes both colours, only where the i3 repo left them out" {
+    fake_cmd ncmpcpp 'true'
+    mkdir -p "$HOME/.config/ncmpcpp"
+    echo 'progressbar_color = "240"' > "$HOME/.config/ncmpcpp/config"
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ ! -e "$HOME/.ncmpcpp/config" ]
+    echo '# best-linux-environment writes them' > "$HOME/.config/ncmpcpp/config"
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    grep -qx 'progressbar_elapsed_color = "24"' "$HOME/.ncmpcpp/config"
+    grep -qx 'progressbar_color         = "178"' "$HOME/.ncmpcpp/config"
+}
+
+@test "95-settings: Flameshot's two colour keys change, the rest of its ini stays" {
+    fake_cmd flameshot 'true'
+    mkdir -p "$HOME/.config/flameshot"
+    printf '[General]\nsavePath=/tmp/x\nuiColor=#740096\n' > "$HOME/.config/flameshot/flameshot.ini"
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    f="$HOME/.config/flameshot/flameshot.ini"
+    grep -qx 'savePath=/tmp/x' "$f"
+    grep -qx 'uiColor=#0f3d7c' "$f"
+    grep -qx 'contrastUiColor=#d7af00' "$f"
+    [ "$(grep -c '^uiColor=' "$f")" -eq 1 ]
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [[ "$output" == *"Flameshot colours already current"* ]]
+}
+
+@test "95-settings: the lock screen gets the focused colour, a server does not" {
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    [ "$(cat "$HOME/.config/b-lock/focus.local")" = "0f3d7c" ]
+    rm -rf "$HOME/.config/b-lock"
+    BLE_PROFILE=server run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ ! -e "$HOME/.config/b-lock/focus.local" ]
 }

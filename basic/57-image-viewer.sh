@@ -65,25 +65,9 @@ prepend_rules = [
 TOML
 )
 
-# Ours to rewrite when it carries either signature: the Firefox line 55-yazi.sh
-# used to write, or an nsxiv line from an older version of this module (the "$@"
-# placeholder, or plain nsxiv before b-images). Anything else was written by hand.
+# An [opener] block that does not carry our line was written by hand: left alone.
 if [[ -f "$yazi_toml" ]] && grep -qF "$nsxiv_run" "$yazi_toml"; then
     skip "yazi.toml already opens images in nsxiv (b-images)."
-elif [[ -f "$yazi_toml" ]] && grep -Eq 'desc = "(Firefox|nsxiv)"' "$yazi_toml"; then
-    step "Pointing yazi's image opener at nsxiv"
-    if [[ "$DRY_RUN" == true ]]; then
-        printf '%s  would rewrite:%s [opener] image → %s → %s\n' \
-            "$C_DIM" "$C_OFF" "$nsxiv_run" "${yazi_toml/#$HOME/\~}"
-    else
-        tmp="$(tmp_file .toml)"
-        awk -v new="$nsxiv_line" \
-            '/desc = "Firefox"/ || /desc = "nsxiv"/ { print new; next } { print }' \
-            "$yazi_toml" > "$tmp"
-        cat "$tmp" > "$yazi_toml"
-        rm -f "$tmp"
-    fi
-    ok "yazi.toml → Enter on an image opens nsxiv."
 elif [[ -f "$yazi_toml" ]] && grep -q '^\[opener\]' "$yazi_toml"; then
     skip "yazi.toml has an [opener] block this repo did not write — image rule left to you."
     skip "Point its image entry at:  $nsxiv_run"

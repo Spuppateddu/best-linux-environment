@@ -254,28 +254,7 @@ keybinding decides.
 
 ![i3 in tiling mode: fastfetch, the temperature logger and Firefox sharing the screen](pictures/i3_tiling.png)
 
-### Converting an older machine
-
-A machine set up before `~/linux-configuration/` existed still has the
-checkouts sitting *at* the hidden `$HOME` paths instead of symlinked to them.
-[`migration.sh`](migration.sh) moves them across and leaves the symlink behind;
-it is also reachable as `~/linux-configuration/migration.sh`.
-
-```bash
-~/best-linux-environment/migration.sh --dry-run   # show the plan, touch nothing
-~/best-linux-environment/migration.sh             # convert
-```
-
-Run it once per old machine — a second run reports "already converted" and
-changes nothing. It moves only the tool repos; `best-linux-environment` stays at
-`~/best-linux-environment` and the `@reboot` cron is left alone. Git stores no
-absolute path in a clone, so remotes, history and uncommitted work all survive
-the move. Close vim first if a plugin session is live.
-
-A **fresh** machine needs none of this: `setup.sh` clones and symlinks the new
-layout itself. `basic/10-tools.sh` also refuses to touch a tool still sitting at
-its old `$HOME` path — it reports it and skips, rather than cloning a second
-copy that the real `~/.vim` would silently shadow.
+### How each config repo installs
 
 **This repo does not know how to install any of them.** Each config repo ships
 its own idempotent `install.sh` (deps, wiring, plugin install, live reload);
@@ -338,16 +317,15 @@ say no to one. Keys commented out in the example (your git name) are never added
 
 **`settings.local`** is `KEY=VALUE`, one per line. Quotes are optional — use
 them for a value with a `#` in it. A bad value costs you that line and a warning,
-never the run. A key that no longer does anything (`BLE_AGENT`,
-`BLE_AGENT_DESK`) is taken out of the file by the next run.
+never the run.
 
 | Key | What it sets | Where it lands |
 | --- | --- | --- |
 | `BLE_PROMPT_COLOR_USER` | the colour of `user@host` in the prompt (0-255 or `#rrggbb`) | `~/.zsh/zsh-ble.local`, `~/.bash/bash-ble.local` |
 | `BLE_PROMPT_COLOR_PATH` | the colour of the current folder (0-255 or `#rrggbb`) | the same two files |
 | `BLE_CURSOR_COLOR` | the colour of the block cursor in the terminal (0-255 or `#rrggbb`) | `~/.alacritty/colors.local.toml` → `[colors.cursor]` |
-| `BLE_I3_BORDER_COLOR` | the colour of the focused window's border and title bar in i3 (0-255 or `#rrggbb`) | `~/.i3rc/06-colors.local` → `client.focused`; also the current workspace and your own text on the top bar, `~/.i3rc/eww/focus.local.scss` → `.ws.focused`, `.bartext`, the window counter's total, `.wincount .all`, all the text on the chip behind the counter and your text, `.chip.second .sep` (the chip itself takes `BLE_I3_UNFOCUSED_COLOR`), the volume bar's fill, `.volbar highlight` (striped past 100% and when muted), and the fill of the media progress bar under the title, `.pbar progress`; the border and picked row of rofi (`$mod+space`, power menu), `~/.i3rc/rofi/focus.local.rasi`; GTK menu hover, `~/.config/gtk-{3,4}.0/focus.local.css`; the notification frame, `~/.config/dunst/dunstrc.d/50-focus.local.conf`; and tmux's current tab, active pane border, list highlight (prefix+s/w, copy-mode) and session name while prefix is held, `~/.tmuxrc/colors.local.conf` → `window-status-current-format`, `pane-active-border-style`, `mode-style`, `status-left` |
-| `BLE_I3_UNFOCUSED_COLOR` | the colour of every other window's border and title bar in i3 (0-255 or `#rrggbb`), floating desktop only | `~/.i3rc/06-colors.local` → `client.unfocused`, `client.focused_inactive`; also rofi's prompt, `~/.i3rc/rofi/focus.local.rasi`; the frame of low notifications, `~/.config/dunst/dunstrc.d/50-focus.local.conf`; tmux's session name, `~/.tmuxrc/colors.local.conf` → `status-left`; and the chip behind the bar's window counter and your text, `~/.i3rc/eww/focus.local.scss` → `.chip.first`, `.chip.second` (no neutral fallback: if the two colours don't read on each other, that's your pick) |
+| `BLE_I3_BORDER_COLOR` | the colour of the focused window's border and title bar in i3 (0-255 or `#rrggbb`) | `~/.i3rc/06-colors.local` → `client.focused`; also the current workspace and your own text on the top bar, `~/.i3rc/eww/focus.local.scss` → `.ws.focused`, `.bartext`, the window counter's total, `.wincount .all`, all the text on the chip behind the counter and your text, `.chip.second .sep` (the chip itself takes `BLE_I3_UNFOCUSED_COLOR`), the volume bar's fill, `.volbar highlight` (striped past 100% and when muted), and the fill of the media progress bar under the title, `.pbar progress`; the border and picked row of rofi (`$mod+space`, power menu), `~/.i3rc/rofi/focus.local.rasi`; GTK menu hover, `~/.config/gtk-{3,4}.0/focus.local.css`; the notification frame, `~/.config/dunst/dunstrc.d/50-focus.local.conf`; and tmux's current tab, active pane border, list highlight (prefix+s/w, copy-mode) and session name while prefix is held, `~/.tmuxrc/colors.local.conf` → `window-status-current-format`, `pane-active-border-style`, `mode-style`, `status-left`; and the important thing in every other app — see [Two colours, two levels](#two-colours-two-levels) |
+| `BLE_I3_UNFOCUSED_COLOR` | the colour of every other window's border and title bar in i3 (0-255 or `#rrggbb`), floating desktop only | `~/.i3rc/06-colors.local` → `client.unfocused`, `client.focused_inactive`; also rofi's prompt, `~/.i3rc/rofi/focus.local.rasi`; the frame of low notifications, `~/.config/dunst/dunstrc.d/50-focus.local.conf`; tmux's session name, `~/.tmuxrc/colors.local.conf` → `status-left`; and the chip behind the bar's window counter and your text, `~/.i3rc/eww/focus.local.scss` → `.chip.first`, `.chip.second` (no neutral fallback: if the two colours don't read on each other, that's your pick); and the less important thing next to each one — see [Two colours, two levels](#two-colours-two-levels) |
 | `BLE_I3_TITLEBAR` | `false` drops i3's title bar from every window, in both desktops, and keeps the border | `~/.i3rc/00-no-titlebar.local` → `border pixel` |
 | `BLE_FIREFOX_TITLEBAR` | `false` drops the title bar Firefox draws above its own tabs | `~/.firefox/user.settings.local.js` → `browser.tabs.inTitlebar` |
 | `BLE_I3_BAR` | which monitors get the top bar: `all` — one each — or `main`, the primary only with the other monitors' workspaces on it as cards | `~/.i3rc/eww/bar.local.conf` → `BAR_SCREENS` |
@@ -474,6 +452,30 @@ stock `user@host:path$` and its window title. Two things stay red whatever the
 roll said, because they are warnings rather than style: **root**, and a **host
 you reached over SSH**. On a terminal with no 256-colour palette both fall back
 to the nearest of the eight ANSI colours.
+
+### Two colours, two levels
+
+The two i3 colours mean the same thing in every app: `BLE_I3_BORDER_COLOR`
+(**primary**) marks the important thing — focus, the selection, the current
+match, the active row or tab; `BLE_I3_UNFOCUSED_COLOR` (**secondary**) marks
+the less important thing beside it. Text on either picks itself: white on a
+dark colour, near-black on a light one.
+
+| App | Primary | Secondary | Written to |
+|---|---|---|---|
+| Vim | the selection, the current search match | the other matches | `~/.vim/focus.local.vim`, sourced by `colorscheme.vim` |
+| Firefox | selected text, the current find match | the other matches of Highlight All | `~/.firefox/user.settings.local.js` → `ui.highlight`, `ui.textSelectAttention*`, `ui.textHighlight*` (restart Firefox) |
+| GTK apps | selected rows and text, menu hover | a row under the mouse | `~/.config/gtk-{3,4}.0/focus.local.css` |
+| Yazi | the hovered row, the open tab | the hovered row of the parent and preview columns | a marked block at the end of `~/.config/yazi/theme.toml` (55-yazi keeps it) |
+| fzf | the picked row, the pointer | the matched letters, the prompt | `FZF_DEFAULT_OPTS` in the shell file |
+| lazygit | the active panel's border | the border while you search | `~/.config/lazygit/focus.local.yml`, via `LG_CONFIG_FILE` in the shell file |
+| ncmpcpp | the part of the song played | the rest of the bar | `~/.ncmpcpp/config` (the i3 repo leaves these two keys out: ncmpcpp refuses one set twice) |
+| Flameshot | the capture frame and its buttons | the picked tool | `uiColor`, `contrastUiColor` in `~/.config/flameshot/flameshot.ini` — the only two keys touched |
+| Lock screen | a ring round the well i3lock types in | — | `~/.config/b-lock/focus.local`, read by `b-lock` |
+| Login screen | the password field, its selection, the Log In button | — | `/usr/share/themes/BLE-Retro/gtk-3.0/focus.local.css` (needs sudo, so `./setup.sh` and not a boot) |
+
+Lazygit's selected line keeps its own colour on purpose: lazygit has no setting
+for the text on it, so a light colour there would hide the text.
 
 ### The title bars
 
@@ -773,15 +775,9 @@ repos install into it, and fonts before the tools that render them. Items marked
    `secondary` entry (see below). It also generates a default passphrase-less
    `~/.ssh/id_ed25519` if none exists; an existing key is never touched. Add a
    passphrase later with `ssh-keygen -p -f ~/.ssh/id_ed25519`.
-   **Password logins are left on**, as Ubuntu ships them. An earlier version
-   turned them off (`PasswordAuthentication no` in
-   `/etc/ssh/sshd_config.d/60-best-linux-environment.conf`) once
-   `~/.ssh/authorized_keys` was non-empty; across several machines that locks
-   the fleet out of itself, because the key minted above is for connecting
-   **out** and authorizes nothing **in** — so a host is reachable only from
-   whichever machine ran `ssh-copy-id` first, and getting back in costs a trip
-   to its keyboard. The module now **removes** that file if it finds one and
-   reloads `ssh`, so re-running fixes a machine that still has it.
+   **Password logins are left on**, as Ubuntu ships them: the key minted above
+   is for connecting **out** and authorizes nothing **in**, so turning them off
+   would leave a host reachable only from machines that ran `ssh-copy-id`.
 5. **`25-idle-poweroff`** — the root **systemd timer that powers the machine off
    once nobody is using it**: an hour at an unlocked desktop, ten minutes with
    the screen locked or with no screen at all. Never while somebody is connected
@@ -926,7 +922,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    `75-pdf-viewer` does. Without it yazi's own preset sends a video to
    `xdg-open`, and `xdg-open` has no default for video types, so it walks
    `mimeinfo.cache` and hands the file to whichever browser registered last —
-   which is why an `.mp4` used to open in Firefox. It writes
+   so an `.mp4` would open in Firefox. It writes
    `~/.i3rc/08-video-player.local` — `for_window [class="(?i)^vlc$"] border
    pixel 3` (the terminal's width, no title bar) — for the reasons under `57-image-viewer`, and points `xdg-mime` at
    `vlc.desktop` for the common video types (`mp4`, `mkv`, `webm`, `mov`,
@@ -983,12 +979,11 @@ repos install into it, and fonts before the tools that render them. Items marked
    libXcursor's search path — the pointer visibly changes shape over every
    Firefox window, and no setting on your side can fix it. The pin names the
    Firefox packages only, not `Package: *`, so it can't drag an installed
-   Thunderbird over to Mozilla's build as a side effect. The module also
-   migrates an existing snap profile to `~/.mozilla` and then removes the snap —
-   but **only** once `~/.mozilla` really holds a profile (`profiles.ini` naming
-   a directory that exists), not merely because `~/.mozilla/firefox` is there.
-   An empty leftover of that directory is common, and `snap remove` deletes
-   `~/snap/firefox` with the snap, so guessing here costs you the profile.
+   Thunderbird over to Mozilla's build as a side effect. It also exports
+   `MOZ_LEGACY_PROFILES=1` in `~/.xsessionrc`, so Firefox opens the `Default=1`
+   profile of `profiles.ini`, the one `~/.firefox` configures.
+   Then it removes the Firefox snap Ubuntu ships, unless that snap holds a
+   profile in `~/snap/firefox` — then it warns and leaves it.
    Scope is the **package**, not the configuration: prefs, add-ons, Vimium C and
    the browser key bindings are their own repo (`~/.firefox`, the
    `firefox-config` core entry) — see [Firefox config](#firefox-config) below.
@@ -1100,32 +1095,6 @@ machine you have configured by hand and this module changes nothing.
 the [desktop-only](#desktop-vs-server) set. `./boot.sh` does not run this module
 at all — a file you deleted on purpose stays deleted until you ask for a setup.
 
-### Where the questions went
-
-Earlier versions of this repo asked in four different places: `20-ssh` prompted
-about opening a port, `90-opencode` about piping a remote script into bash,
-`10-tools` showed a numbered tool menu, and the runner showed another for the
-advanced apps — each at a different moment in a long run, each wanting a
-different kind of answer.
-
-None of them ask any more. A module that is running has already been chosen, and
-the choosing happens once, up front, in `setup.sh`'s checkbox lists:
-
-| Old prompt | Now |
-| --- | --- |
-| `20-ssh`: "install OpenSSH?" | split in two — the client is `necessary` (opens no port), `openssh-server` is a `secondary` box |
-| `90-opencode`: "pipe this script into bash?" | a `secondary` box — the list *is* the question |
-| `10-tools`: numbered tool menu | the `core` tier, always installed, not asked |
-| advanced-apps menu | the `secondary` list |
-| vim: php? javascript? python? c? | one list, passed down as `--languages=…` |
-| Firefox add-ons: whatever `extensions.conf` happened to say | one list, passed down as `--extensions=…` |
-
-There is no remembered-decline file any more, and nothing to delete to be asked
-again — every list shows the whole picture on every run, with what you already
-have marked `✓ installed`. What you ticked before is recorded in
-`~/.cache/best-linux-environment/chosen`, and only so the `secondary` list opens
-pre-ticked on the next run instead of blank.
-
 ### Firefox config
 
 The browser is installed here; **how it is configured is its own repo** —
@@ -1135,8 +1104,8 @@ vim, tmux, alacritty and i3.
 
 The split is the same one alacritty has: **the package is this repo's business,
 the configuration is the tool's.** `70-firefox` owns the apt repo, the pin, the
-deb, the snap→deb profile migration and retiring the snap — the parts that are
-about Ubuntu rather than about Firefox. Everything else is `~/.firefox`:
+deb and which profile opens — the parts that are about Ubuntu rather than about
+Firefox. Everything else is `~/.firefox`:
 
 | File | What it carries |
 | --- | --- |
@@ -1338,8 +1307,7 @@ ssh odissea b-idle on music-scan     # at the end
 So a job that needs the machine longer must keep renewing it, and a hold
 somebody forgot to release ends on its own — the machine can never stay on all
 night just because an agent said "keep it up" in the afternoon. The timer counts
-from the hold file's mtime, so this holds for any hold whatever wrote it,
-including the old `b-idle off` (now just another name for `keep`). A file dated
+from the hold file's mtime, so this holds for any hold whatever wrote it. A file dated
 in the future is thrown away, not trusted.
 
 Give each job its own name (letters, digits, `.`, `_`, `-`; `manual` if you
@@ -1522,15 +1490,9 @@ secondary|xournalpp|gui|script|run:advanced/xournalpp.sh|Xournal++ — annotate 
 other thing this repo installs affects only this machine; `openssh-server` opens
 a port to the network, on a laptop as readily as on a server, so it is a box you
 tick rather than a side effect of setting up your environment. **Password logins
-are left on**, as Ubuntu ships them. An earlier version turned them off
-(`PasswordAuthentication no` in
-`/etc/ssh/sshd_config.d/60-best-linux-environment.conf`) once
-`~/.ssh/authorized_keys` was non-empty; across several machines that locks the
-fleet out of itself, because the key `20-ssh` mints is for connecting **out** and
-authorizes nothing **in** — so a host is reachable only from whichever machine
-ran `ssh-copy-id` first, and getting back in costs a trip to its keyboard.
-`basic/20-ssh.sh` now **removes** that file if it finds one and reloads `ssh`, so
-re-running `./setup.sh` fixes a machine that still has it.
+are left on**, as Ubuntu ships them: the key `20-ssh` mints is for connecting
+**out** and authorizes nothing **in**, so turning them off would leave a host
+reachable only from machines that ran `ssh-copy-id`.
 
 **`docker`** installs Docker **CE** on a machine with no Docker at all —
 `docker-ce`, `docker-ce-cli`, `containerd.io` and the `buildx` + `compose`

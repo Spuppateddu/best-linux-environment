@@ -20,9 +20,9 @@ repo="$HOME/.alacritty"
 if [[ -x "$repo/install.sh" ]]; then
     skip "Config wiring belongs to ~/.alacritty/install.sh (run by 10-tools.sh)."
 elif [[ -d "$repo" ]]; then
-    # An older clone, from before the repo shipped an installer. Pulling it is
-    # 10-tools.sh's job, so say so rather than link it here.
-    warn "~/.alacritty has no install.sh — it is an old clone; nothing linked."
+    # A clone without install.sh. Pulling it is 10-tools.sh's job, so say so
+    # rather than link it here.
+    warn "~/.alacritty has no install.sh — nothing linked."
     warn "Update it:  bash basic/10-tools.sh alacritty"
 else
     warn "Config repo ~/.alacritty not cloned yet — package installed, config not linked."

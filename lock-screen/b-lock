@@ -9,6 +9,9 @@ SELF="$DIR/b-lock"
 PHOTO="$DIR/../wallpapers/default.jpg"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/b-lock"
 BG=282828   # gruvbox dark: what i3lock shows where the picture is missing
+# This machine's i3 focused colour (rrggbb), for a ring round the well. Written by
+# basic/95-settings.sh from settings.local; no file, no ring.
+RING_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/b-lock/focus.local"
 
 usage() {
     cat <<EOF
@@ -38,11 +41,13 @@ dpi() {
 
 # image  — print the picture's path, drawing it first when this layout has none.
 image() {
-    local mons dots key out
+    local mons dots ring key out
     mons="$(monitors)"
     [[ -n "$mons" && -r "$PHOTO" ]] || return 1
     dots="$(dpi || true)"
-    key="$(printf '%s\n' "$mons" "$dots" "$(stat -c '%s %Y' "$PHOTO")" \
+    ring="$(tr -dc '0-9a-fA-F' < "$RING_FILE" 2>/dev/null || true)"
+    [[ ${#ring} -eq 6 ]] || ring="-"
+    key="$(printf '%s\n' "$mons" "$dots" "$ring" "$(stat -c '%s %Y' "$PHOTO")" \
         "$(cksum < "$SELF")" | md5sum | cut -c1-12)"
     out="$CACHE/$key.png"
     if [[ ! -s "$out" ]]; then
@@ -50,18 +55,20 @@ image() {
         # Older layouts go: a 4K pair is tens of MB each.
         find "$CACHE" -maxdepth 1 -name '*.png' -delete
         # shellcheck disable=SC2086  # one argument per monitor
-        draw "$out.tmp" "$PHOTO" "$dots" $mons && mv "$out.tmp" "$out"
+        draw "$out.tmp" "$PHOTO" "$dots" "$ring" $mons && mv "$out.tmp" "$out"
     fi
     printf '%s\n' "$out"
 }
 
-# draw OUT PHOTO DPI WxH+X+Y...  — the colours are login-screen/gtk.css's.
+# draw OUT PHOTO DPI RING WxH+X+Y...  — the colours are login-screen/gtk.css's;
+# RING is rrggbb, or - for none.
 draw() {
     python3 - "$@" <<'PY'
 import math, re, sys
 from PIL import Image, ImageDraw
 
-out, photo, dpi, *mons = sys.argv[1:]
+out, photo, dpi, ring, *mons = sys.argv[1:]
+RING = None if ring == "-" else tuple(int(ring[i:i + 2], 16) for i in (0, 2, 4))
 s = int(dpi) / 96 if dpi else 1.0
 px = lambda v: max(1, round(v * s))
 LIGHT, MID, DARK, WELL = (168, 153, 132), (102, 92, 84), (29, 32, 33), (40, 40, 40)
@@ -83,6 +90,10 @@ def well(size, r):
         b = (c - R + i * 2 * k, c - R + i * 2 * k, c + R - i * 2 * k, c + R - i * 2 * k)
         d.arc(b, 135, 315, fill=tl + (255,), width=2 * k)
         d.arc(b, 315, 135, fill=br + (255,), width=2 * k)
+    if RING:
+        # Inside the bevel, outside i3lock's own ring: this machine's colour.
+        g = 5 * k
+        d.ellipse((c - R + g, c - R + g, c + R - g, c + R - g), outline=RING + (255,), width=2 * k)
     return im.resize((size, size), Image.LANCZOS)
 
 geo = [tuple(map(int, re.fullmatch(r"(\d+)x(\d+)\+(\d+)\+(\d+)", m).groups())) for m in mons]

@@ -1,0 +1,5 @@
+/* The login screen's accent by default: gruvbox yellow, with dark text on it.
+   focus.local.css, imported after this one, swaps in this machine's i3 focused
+   colour when settings.local has one. Installed beside gtk.css by basic/30-lightdm.sh. */
+@define-color accent    #fabd2f;
+@define-color on_accent #282828;
