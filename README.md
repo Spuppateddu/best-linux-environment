@@ -616,7 +616,7 @@ this repo warns rather than adds it if that line is missing:
 | Firefox UI | `~/.firefox/chrome/userChrome.local.css` | `@import`, read as a CSS variable |
 
 Two details that are not obvious. In Alacritty the **importing** file wins, so
-the size cannot sit in `alacritty.toml` at all — the repo's own default moved to
+the size cannot sit in `alacritty.toml` at all — the repo's own default is in
 `size.toml`, and yours imports after it. And GTK resolves a relative `@import`
 beside the **symlink** it loaded, not beside the real file, which is why the GTK
 override is written into `~/.config` rather than into the i3 repo.
@@ -1131,9 +1131,7 @@ pre-ticked on the next run instead of blank.
 The browser is installed here; **how it is configured is its own repo** —
 [`configuration-firefox`](https://github.com/Spuppateddu/configuration-firefox), cloned to
 `~/linux-configuration/firefox` and reachable as `~/.firefox`, exactly like zsh,
-vim, tmux, alacritty and i3. It used to live in `basic/firefox-config/` with two
-modules driving it (`71-firefox-sync`, `72-firefox-keys`); it grew past the size
-where that made sense, so it moved out whole and those two modules went with it.
+vim, tmux, alacritty and i3.
 
 The split is the same one alacritty has: **the package is this repo's business,
 the configuration is the tool's.** `70-firefox` owns the apt repo, the pin, the
@@ -1190,7 +1188,7 @@ repo root that installs deps, wires configs, and reloads live where possible.
 This repo only clones/updates them (per `tools.conf`) and calls that script;
 it never reimplements a tool's install. Anything cross-cutting that would
 otherwise bloat a single repo — the cursor theme, the shared Nerd Font — lives
-**here** instead (`configuration-i3`'s `setup.sh` no longer carries its own copies).
+**here** instead.
 
 ## ⏻ Idle poweroff
 

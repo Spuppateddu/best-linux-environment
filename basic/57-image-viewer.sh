@@ -4,9 +4,8 @@
 # wearing a title bar. Plus the one libheif plugin Ubuntu leaves out, without
 # which no HEIC opens anywhere on the machine.
 #
-# One owner for all three on purpose. The yazi opener used to live in 55-yazi.sh,
-# back when it pointed at Firefox; two modules writing the same yazi.toml key is
-# how it ends up disagreeing with itself.
+# One owner for all three on purpose: two modules writing the same yazi.toml key
+# is how it ends up disagreeing with itself.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
 
