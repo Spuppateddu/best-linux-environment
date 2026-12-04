@@ -364,7 +364,7 @@ never the run. A key that no longer does anything (`BLE_AGENT`,
 **Aliases** are shell code, not `KEY=VALUE`, so they get two files of their own:
 
 - **`aliases`** — tracked in git: the aliases **every** machine gets (`b-temp`,
-  `fn`, `home`). Edit it here and push; the next shell on each machine has it.
+  `fn`, `home`, `b-setup` to run `./setup.sh` from any folder). Edit it here and push; the next shell on each machine has it.
 - **`aliases.local`** — git-ignored, empty on a new machine, no comments: this
   machine's own aliases (ssh hosts, local paths). Loaded after `aliases`, so it wins.
 

@@ -59,6 +59,18 @@ b-reload() {
     if [ -n "$ZSH_VERSION" ]; then exec zsh; else exec bash; fi
 }
 
+# Run the full setup (./setup.sh) from any folder; extra arguments go to setup.sh.
+# A subshell, so the cd does not move this shell.
+b-setup() {
+    local ble="${BLE_HOME:-$HOME/best-linux-environment}"
+    if [ ! -f "$ble/setup.sh" ]; then
+        printf 'b-setup: no best-linux-environment at %s — nothing to run.\n' \
+            "$ble" >&2
+        return 1
+    fi
+    (cd "$ble" && bash ./setup.sh "$@")
+}
+
 # Lazygit, lazydocker.
 alias lz="lazygit"
 alias ld="lazydocker"

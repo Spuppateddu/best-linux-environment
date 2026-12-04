@@ -543,6 +543,15 @@ fake_xinput() {
     bash -n "$REPO/aliases"
 }
 
+@test "aliases: b-setup runs setup.sh from the repo, with the given arguments" {
+    mkdir -p "$BATS_TEST_TMPDIR/ble"
+    printf '#!/bin/bash\necho "ran in $PWD with $*"\n' > "$BATS_TEST_TMPDIR/ble/setup.sh"
+    run bash -c "source '$REPO/aliases'; cd /; BLE_HOME='$BATS_TEST_TMPDIR/ble' b-setup --foo; echo \"after: \$PWD\""
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"ran in $BATS_TEST_TMPDIR/ble with --foo"* ]]
+    [[ "$output" == *"after: /"* ]]
+}
+
 @test "95-settings: the b-temp and fn blocks older runs appended leave aliases.local" {
     printf "alias ll='ls -l'\n\n%s\n%s\n%s\n\n%s\n%s\n%s\n" \
         '# CPU/GPU temperature logger (temperature-logger). Added by' \
