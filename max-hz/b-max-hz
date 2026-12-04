@@ -1,32 +1,60 @@
 #!/usr/bin/env bash
-# b-max-hz — every monitor that is on runs at the highest refresh rate its current
-# resolution offers. ARandR shows no refresh rate at all, so it cannot pick one, and
-# the X server starts each monitor at its preferred mode, which is often 60 Hz.
-# i3 runs it at every login (~/.i3rc/11-max-hz.local). Run it by hand after ARandR.
+# b-max-hz — every monitor that is on runs at its best resolution (the standard
+# mode with the most pixels), then at the highest refresh rate that resolution
+# offers. The X server starts each monitor at its preferred mode, which is often
+# 60 Hz and sometimes not even the biggest resolution, and ARandR shows no
+# refresh rate at all, so it cannot pick one.
+# "Standard" means a plain WIDTHxHEIGHT mode: interlaced (1920x1080i) and
+# custom-named modes are skipped.
+# Monitors in one row are packed again left to right in their current order, so
+# a bigger resolution never overlaps its neighbour. Any other layout keeps its
+# positions.
+# b-monitor-layout runs it at login for monitors with no saved layout. Run it by
+# hand after ARandR.
 set -euo pipefail
 
 if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then
-    echo "Usage: b-max-hz   — set every monitor that is on to its highest refresh rate"
+    echo "Usage: b-max-hz   — set every monitor that is on to its best resolution and highest refresh rate"
     exit 0
 fi
 
-# One "OUTPUT MODE BEST CURRENT" line per monitor that is on. The mode line holding
-# '*' is the current one; xrandr may list one resolution on several lines.
+# One "OUTPUT CUR_MODE CUR_RATE BEST_MODE BEST_RATE X Y ROT" line per monitor
+# that is on, left to right. ROT is "side" when the monitor is turned left or
+# right. The mode line holding '*' is the current one; xrandr may list one
+# resolution on several lines.
 plan="$(xrandr --query | awk '
-    function flush(   i, j, n, f, r, best) {
+    function flush(   i, j, n, f, r, best, bestpx, px, wh, bestmode) {
         if (out == "" || mode == "") return
+        bestpx = 0; bestmode = ""
+        for (i = 1; i <= nl; i++) {
+            split(lines[i], f, " ")
+            if (f[1] !~ /^[0-9]+x[0-9]+$/) continue
+            split(f[1], wh, "x"); px = wh[1] * wh[2]
+            if (px > bestpx) { bestpx = px; bestmode = f[1] }
+        }
+        if (bestmode == "") bestmode = mode
         best = 0
         for (i = 1; i <= nl; i++) {
             n = split(lines[i], f, " ")
-            if (f[1] != mode) continue
+            if (f[1] != bestmode) continue
             for (j = 2; j <= n; j++) {
                 r = f[j]; gsub(/[*+]/, "", r)
                 if (r != "" && r + 0 > best + 0) best = r
             }
         }
-        print out, mode, best, cur
+        print out, mode, cur, bestmode, best, x, y, rot
     }
-    /^[^ \t]/ { flush(); out = ""; mode = ""; nl = 0; if ($2 == "connected") out = $1; next }
+    /^[^ \t]/ {
+        flush(); out = ""; mode = ""; nl = 0; x = 0; y = 0; rot = "normal"
+        if ($2 == "connected") {
+            out = $1
+            for (j = 3; j <= NF; j++) if ($j ~ /^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$/) {
+                split($j, g, "+"); x = g[2]; y = g[3]
+                if ($(j + 1) == "left" || $(j + 1) == "right") rot = "side"
+            }
+        }
+        next
+    }
     out != "" {
         lines[++nl] = $0
         if (index($0, "*")) {
@@ -35,15 +63,40 @@ plan="$(xrandr --query | awk '
         }
     }
     END { flush() }
-')"
+' | sort -k6,6n -k7,7n)"
 
 [[ -n "$plan" ]] || { echo "b-max-hz: no monitor is on." >&2; exit 1; }
 
-while read -r out mode best cur; do
-    if [[ "$best" == "$cur" ]]; then
-        echo "$out: $mode already at $cur Hz"
+# One row (every monitor at the same y)? Then pack them left to right again.
+row=true
+[[ "$(awk '{ print $7 }' <<< "$plan" | sort -u | wc -l)" -eq 1 ]] || row=false
+
+args=()
+changed=false
+next_x=0
+while read -r out mode cur best rate x y rot; do
+    nx="$x"
+    if [[ "$row" == true ]]; then
+        nx="$next_x"
+        # A monitor turned on its side is as wide as its mode is tall.
+        width="${best%x*}"
+        [[ "$rot" != side ]] || width="${best#*x}"
+        next_x=$(( next_x + width ))
+    fi
+    args+=(--output "$out" --mode "$best" --rate "$rate" --pos "${nx}x${y}")
+    if [[ "$mode" == "$best" && "$cur" == "$rate" ]]; then
+        if [[ "$nx" == "$x" ]]; then
+            echo "$out: already at $best $rate Hz"
+        else
+            changed=true
+            echo "$out: $best $rate Hz, moved to x=$nx"
+        fi
     else
-        xrandr --output "$out" --mode "$mode" --rate "$best"
-        echo "$out: $mode $cur → $best Hz"
+        changed=true
+        echo "$out: $mode $cur Hz → $best $rate Hz"
     fi
 done <<< "$plan"
+
+if [[ "$changed" == true ]]; then
+    xrandr "${args[@]}"
+fi
