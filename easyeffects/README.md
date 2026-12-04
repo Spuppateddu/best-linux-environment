@@ -104,6 +104,12 @@ Bluetooth earphones are a device of their own. EasyEffects can load a preset
 when they connect (window → Presets → Autoload). Every wired earphone uses the
 same headphone jack, so for wired ones switch by hand with `easyeffects -l`.
 
+A **USB sound adapter** is a device of its own too, so it gets its own rule.
+It is a good fix when the motherboard jack buzzes in sensitive IEMs. Razer USB
+adapters must stay on the **Chat** profile: their "Game" output plays nothing on
+Linux. Changing the card profile while a Wine/Proton game runs leaves the game
+silent until it is restarted.
+
 ## Files
 
 - `presets/*.json`: the presets, built by `autoeq-to-preset.py`. Don't edit them by hand: rebuild them.
