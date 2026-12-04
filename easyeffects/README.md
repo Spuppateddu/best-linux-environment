@@ -53,6 +53,12 @@ easyeffects -l EarPods         # load a preset
 easyeffects -a output          # which preset is loaded now
 ```
 
+The volume bar and the volume keys move the default sink, `easyeffects_sink`.
+EasyEffects reads its sound from that sink's monitor, which by default ignores
+the sink volume, so `ble-easyeffects-start` sets `monitor.channel-volumes` on
+it at every login. Without it the bar changes nothing you hear. Keep the real
+output (headphones, speakers) at 100% and use the bar.
+
 The effects off sound louder: the preset lowers the volume first (AutoEQ's
 "Preamp") so the boosts can't clip. Match the volume before you judge.
 

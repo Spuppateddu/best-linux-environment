@@ -31,21 +31,3 @@ else
     [[ "$DRY_RUN" == true ]] || printf '  %s\n' "$(cat "$key.pub")"
 fi
 
-# ── sshd: password logins stay on ────────────────────────────────────────────
-# Only the undo is left: turning them off locks out any host with no key copied yet.
-SSHD_DROPIN="/etc/ssh/sshd_config.d/60-best-linux-environment.conf"
-if [[ ! -f "$SSHD_DROPIN" ]]; then
-    :   # nothing of ours in sshd's config — password logins are Ubuntu's default
-elif [[ "$DRY_RUN" == true ]]; then
-    printf '%s  would remove:%s %s (restores password logins)\n' "$C_DIM" "$C_OFF" "$SSHD_DROPIN"
-elif ! can_sudo; then
-    warn "sudo unavailable (non-interactive) — $SSHD_DROPIN still blocks password logins."
-    warn "Run ./setup.sh from a terminal to remove it."
-else
-    step "Removing the old key-only drop-in (restoring password logins)"
-    sudo rm -f "$SSHD_DROPIN"
-    sudo systemctl reload ssh 2>/dev/null \
-        || sudo systemctl reload sshd 2>/dev/null \
-        || warn "Removed $SSHD_DROPIN but could not reload sshd — applies at the next restart."
-    ok "sshd → password logins allowed again."
-fi

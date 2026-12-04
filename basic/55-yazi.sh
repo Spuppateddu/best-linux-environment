@@ -183,6 +183,11 @@ else
         ls_colors="$(dircolors -b)"
     fi
     ls_colors="$(sed -n "s/^LS_COLORS='\(.*\)';\$/\1/p" <<<"$ls_colors")"
+    # The colour block basic/95-settings.sh keeps at the end (the hovered row,
+    # the open tab, in i3's colours) is that module's: carried over as it is,
+    # so a rewrite here neither drops it nor counts it as a difference.
+    focus_block=""
+    [[ -f "$theme" ]] && focus_block="$(sed -n '/^# >>> best-linux-environment/,/^# <<< best-linux-environment/p' "$theme")"
     # --seed: which flavor you run is a preference, so only ./setup.sh puts
     # gruvbox-dark back (and picks up a changed ~/.dircolors).
     config_write "$theme" --seed <<TOML
@@ -190,7 +195,9 @@ else
 dark = "gruvbox-dark"
 
 # Generated from LS_COLORS by ./setup.sh, so yazi paints files like ls does.
-$(ls_colors_to_yazi <<<"$ls_colors")
+$(ls_colors_to_yazi <<<"$ls_colors")${focus_block:+
+
+$focus_block}
 TOML
 fi
 
@@ -284,8 +291,7 @@ else
     ok "init.lua → git plugin enabled."
 fi
 
-# Yazi >26.1.22 renamed `name`→`url` and made `group` mandatory, so a stale block
-# no longer parses. It is migrated in place, keeping the old file as .bak.
+# `url` and `group` are both required: Yazi after 26.1.22 rejects a fetcher without them.
 yazi_toml="$HOME/.config/yazi/yazi.toml"
 fetchers_toml=$(cat <<'TOML'
 [[plugin.prepend_fetchers]]
@@ -302,29 +308,6 @@ TOML
 
 if [[ -f "$yazi_toml" ]] && grep -q 'group = "git"' "$yazi_toml"; then
     skip "yazi.toml already has the git fetchers."
-elif [[ -f "$yazi_toml" ]] && grep -q 'prepend_fetchers' "$yazi_toml"; then
-    step "Migrating yazi.toml git fetchers to the url/group syntax"
-    if [[ "$DRY_RUN" == true ]]; then
-        printf '%s  would rewrite:%s legacy [[plugin.prepend_fetchers]] → url/group → %s\n' "$C_DIM" "$C_OFF" "$yazi_toml"
-    else
-        cp -f "$yazi_toml" "$yazi_toml.bak"
-        # Drop the legacy fetchers in both spellings — inline array and table —
-        # then squeeze the blank lines they leave behind.
-        awk '
-            /^[[:space:]]*prepend_fetchers[[:space:]]*=/ { arr = 1; next }
-            arr { if (/\]/) arr = 0; next }
-            /^[[:space:]]*\[\[plugin\.prepend_fetchers\]\]/ { tbl = 1; next }
-            tbl {
-                if (/^[[:space:]]*$/ || /^[[:space:]]*\[/) { tbl = 0 } else next
-            }
-            { print }
-        ' "$yazi_toml.bak" | cat -s > "$yazi_toml"
-        # A file that held nothing but fetchers is left with a bare [plugin] header.
-        [[ "$(tr -d '[:space:]' < "$yazi_toml")" == "[plugin]" ]] && : > "$yazi_toml" || true
-        [[ -s "$yazi_toml" ]] && printf '\n' >> "$yazi_toml" || true
-        printf '%s\n' "$fetchers_toml" >> "$yazi_toml"
-    fi
-    ok "yazi.toml → git fetchers migrated (old file kept as yazi.toml.bak)."
 else
     step "Writing git fetchers to yazi.toml"
     if [[ "$DRY_RUN" == true ]]; then
@@ -340,13 +323,7 @@ fi
 
 fi   # end: git.yazi installed
 
-# ── 6b. Enter on an image ────────────────────────────────────────────────────
-# Not here any more. This used to write [opener] image = firefox, from before
-# the repo had a viewer of its own; basic/57-image-viewer.sh owns that key now,
-# and migrates the Firefox line it finds in an existing yazi.toml. Two modules
-# writing the same key is how it ends up disagreeing with itself.
-
-# ── 6c. No picture previews over SSH or on a server ──────────────────────────
+# ── 6b. No picture previews over SSH or on a server ──────────────────────────
 # Inside tmux yazi picks sixel; a client that can't draw it gets '+' rows all over
 # the screen. The plugin decides at preview time, so one config fits every PC.
 remote_preview="$HOME/.config/yazi/plugins/remote-preview.yazi/main.lua"

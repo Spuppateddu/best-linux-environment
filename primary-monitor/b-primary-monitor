@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# b-primary-monitor — on a laptop with external monitors, make an external monitor
+# the primary one (screen 1) and put the laptop screen last, on the right.
+# DisplayPort (or DVI) wins over HDMI: laptop + DP + HDMI gives DP | HDMI | laptop.
+# Workspace 1 goes to the primary monitor, workspace 2 to the laptop screen.
+# i3 runs it once per login (exec, not exec_always: ~/.i3rc/11-primary-monitor.local),
+# so a monitor plugged in later is left to ARandR. No laptop screen, or no external
+# monitor: it changes nothing.
+set -euo pipefail
+
+if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then
+    echo "Usage: b-primary-monitor   — external monitor primary (DP before HDMI), laptop last"
+    exit 0
+fi
+
+laptop=""
+externals=()
+while read -r out; do
+    case "$out" in
+        eDP*|LVDS*|DSI*) [[ -n "$laptop" ]] || laptop="$out" ;;
+        *) externals+=("$out") ;;
+    esac
+done < <(xrandr --query | awk '$2 == "connected" { print $1 }')
+
+if [[ -z "$laptop" ]]; then
+    echo "b-primary-monitor: no laptop screen, nothing to do."
+    exit 0
+fi
+if (( ${#externals[@]} == 0 )); then
+    echo "b-primary-monitor: only the laptop screen, nothing to do."
+    exit 0
+fi
+
+# DP / DVI first, then HDMI, then anything else; same kind keeps xrandr's order.
+rank() {
+    case "$1" in
+        DP*|DisplayPort*|DVI*) echo 0 ;;
+        HDMI*) echo 1 ;;
+        *) echo 2 ;;
+    esac
+}
+mapfile -t order < <(for i in "${!externals[@]}"; do
+    printf '%s %03d %s\n' "$(rank "${externals[$i]}")" "$i" "${externals[$i]}"
+done | sort | awk '{ print $3 }')
+
+primary="${order[0]}"
+args=(--output "$primary" --auto --primary --pos 0x0)
+prev="$primary"
+for out in "${order[@]:1}" "$laptop"; do
+    args+=(--output "$out" --auto --right-of "$prev")
+    prev="$out"
+done
+xrandr "${args[@]}"
+echo "Primary: $primary. Left to right: ${order[*]} $laptop"
+
+# i3 already made its workspaces on the old layout: move 1 and 2 where they belong.
+if command -v i3-msg >/dev/null && i3-msg -t get_version >/dev/null 2>&1; then
+    i3-msg "workspace number 1; move workspace to output $primary; workspace number 2; move workspace to output $laptop; workspace number 1" >/dev/null || true
+fi
+
+# xrandr --auto may reset a monitor to 60 Hz: put the highest rate back.
+if command -v b-max-hz >/dev/null; then
+    b-max-hz >/dev/null || true
+fi

@@ -59,10 +59,6 @@ BLE_I3_TITLEBAR=""; BLE_FIREFOX_TITLEBAR=""; BLE_I3_BAR=""; BLE_I3_DESKTOP=""; B
 BLE_TERMINAL_OPACITY=""; BLE_BAR_COLOR=""; BLE_BAR_TEXT=""; BLE_TRACKPAD_SPEED=""
 BLE_BROWSER_CLEAN_DAYS=""
 
-# Keys that were settings once and no longer drive anything. Read silently, and
-# settings_drop_retired takes their lines out of settings.local.
-BLE_RETIRED_KEYS=(BLE_AGENT BLE_AGENT_DESK)
-
 # _settings_known KEY  — true when KEY is one of the keys above.
 _settings_known() {
     local k
@@ -103,7 +99,6 @@ settings_load() {
                     ;;
         esac
 
-        [[ " ${BLE_RETIRED_KEYS[*]} " == *" $key "* ]] && continue
         if ! _settings_known "$key"; then
             warn "settings.local line $n: unknown key '$key' — ignoring it."
             continue
@@ -456,7 +451,7 @@ settings_seed() {
         if [[ "$CONFIG_WRITTEN" == true ]]; then
             ok "Edit ${BLE_SETTINGS_LOCAL/#$HOME/\~}, then re-run — every boot re-applies it."
         else
-            settings_drop_retired; settings_fill
+            settings_fill
         fi
     fi
 
@@ -469,26 +464,6 @@ settings_seed() {
     # step after this one is entitled to see them on the very first run.
     settings_reload
     return 0
-}
-
-# settings_drop_retired  — delete the lines of BLE_RETIRED_KEYS from settings.local,
-# commented-out ones too: nothing reads them any more.
-settings_drop_retired() {
-    local key found=()
-    [[ -f "$BLE_SETTINGS_LOCAL" ]] || return 0
-    for key in "${BLE_RETIRED_KEYS[@]}"; do
-        grep -Eq "^[[:space:]]*#?[[:space:]]*${key}[[:space:]]*=" "$BLE_SETTINGS_LOCAL" && found+=("$key")
-    done
-    [[ ${#found[@]} -eq 0 ]] && return 0
-
-    if [[ "$DRY_RUN" == true ]]; then
-        printf '%s  would remove:%s %s → %s\n' "$C_DIM" "$C_OFF" "${found[*]}" "${BLE_SETTINGS_LOCAL/#$HOME/\~}"
-        return 0
-    fi
-    for key in "${found[@]}"; do
-        sed -i -E "/^[[:space:]]*#?[[:space:]]*${key}[[:space:]]*=/d" "$BLE_SETTINGS_LOCAL"
-    done
-    ok "Removed from ${BLE_SETTINGS_LOCAL/#$HOME/\~}, no longer used: ${found[*]}."
 }
 
 # settings_fill  — append each live KEY= of the example that settings.local lacks,
@@ -544,52 +519,4 @@ settings_reload() {
     local k
     for k in "${BLE_SETTING_KEYS[@]}"; do printf -v "$k" '%s' ""; done
     settings_load
-}
-
-# ── the aliases: `aliases` (tracked, every machine) + aliases.local (this one) ─
-# Older runs appended b-temp and fn to aliases.local and the <shell>-alias.local
-# files; they live in `aliases` now, and aliases_retire takes those copies out.
-
-# The exact blocks older runs appended: a comment pair, then the alias.
-BLE_RETIRED_ALIASES=(
-    '# CPU/GPU temperature logger (temperature-logger). Added by'
-    '# best-linux-environment because this machine has temps installed.'
-    'alias b-temp="temps"'
-    '|'
-    '# Quick scratch note: create/open ~/fastnote.txt in vim. Added by'
-    '# best-linux-environment.'
-    "alias fn='touch ~/fastnote.txt && vim ~/fastnote.txt'"
-)
-
-# aliases_retire  — drop those blocks from aliases.local and the <shell>-alias.local
-# files. Lines of yours stay. Says what it removed.
-aliases_retire() {
-    local f block=() l
-    for f in "$BLE_ALIASES_LOCAL" "$HOME/.zsh/zsh-alias.local" "$HOME/.bash/bash-alias.local"; do
-        block=()
-        for l in "${BLE_RETIRED_ALIASES[@]}" '|'; do
-            if [[ "$l" != '|' ]]; then block+=("$l"); continue; fi
-            aliases_drop "$f" "${block[@]}" && \
-                ok "Removed ${block[-1]} from ${f/#$HOME/\~} — it is in ${BLE_ALIASES_SHARED/#$HOME/\~} now."
-            block=()
-        done
-    done
-    return 0
-}
-
-# aliases_drop FILE LINE...  — remove exactly these lines from FILE, and the
-# blank line before the first one. Lines of yours stay. True
-# when something was removed; --dry-run only prints what would go, and is false.
-aliases_drop() {
-    local f="$1"; shift
-    local args=() l
-    [[ -f "$f" ]] && grep -qxF "${!#}" "$f" || return 1
-    if [[ "$DRY_RUN" == true ]]; then
-        printf '%s  would remove:%s %s from %s\n' "$C_DIM" "$C_OFF" "${!#}" "${f/#$HOME/\~}"
-        return 1
-    fi
-    for l in "$@"; do args+=(-e "$l"); done
-    awk -v c="$1" 'NR > 1 && !(prev == "" && $0 == c) { print prev } { prev = $0 }
-        END { if (NR) print prev }' "$f" | grep -vxF "${args[@]}" > "$f.tmp" || true
-    mv "$f.tmp" "$f"
 }

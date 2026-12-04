@@ -91,7 +91,7 @@ bc_ago() {
 
 # ── where the profiles are ───────────────────────────────────────────────────
 # Firefox: every profile profiles.ini names, in the deb's folder, the newer XDG
-# one and the snap's (70-firefox.sh moves you off the snap, but leaves its copy).
+# one and the snap's (Ubuntu's own Firefox, still there on a machine that has it).
 bc_firefox_profiles() {
     local root ini path rel
     for root in "$HOME/.mozilla/firefox" "$HOME/.config/mozilla/firefox" "$HOME/snap/firefox/common/.mozilla/firefox"; do

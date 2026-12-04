@@ -1,6 +1,12 @@
 /* BLE-Retro: the login screen as a Windows 95 dialog, in gruvbox dark.
    Installed as /usr/share/themes/BLE-Retro/gtk-3.0/gtk.css by basic/30-lightdm.sh. */
 @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+/* The accent: gruvbox yellow by default (accent.css), then this machine's i3
+   focused colour (focus.local.css, written by basic/95-settings.sh from
+   settings.local). Imports come first in CSS, and the last @define-color wins,
+   so the accent is never defined below this line. */
+@import url("accent.css");
+@import url("focus.local.css");
 
 @define-color face    #3c3836;
 @define-color face_hi #504945;
@@ -12,7 +18,6 @@
 @define-color dim     #928374;
 @define-color title_a #076678;
 @define-color title_b #458588;
-@define-color accent  #fabd2f;
 @define-color alert   #fb4934;
 
 * {
@@ -57,7 +62,7 @@
     padding: 2px 6px;
 }
 #login_window entry:focus { border-color: @dark @accent @accent @dark; }
-#login_window entry selection { color: @well; background: @accent; }
+#login_window entry selection { color: @on_accent; background: @accent; }
 #login_window entry placeholder, #login_window entry.dim-label { color: @dim; }
 
 /* ── push buttons: raised, pressed in when held ── */

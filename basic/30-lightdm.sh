@@ -18,6 +18,11 @@ if [[ "$DRY_RUN" != true ]] && ! can_sudo; then
 else
     install_root_file 0644 "$BLE_ROOT/wallpapers/default.jpg" /usr/share/backgrounds/ble-login.jpg || true
     install_root_file 0644 "$STYLE/gtk.css" /usr/share/themes/BLE-Retro/gtk-3.0/gtk.css || true
+    install_root_file 0644 "$STYLE/accent.css" /usr/share/themes/BLE-Retro/gtk-3.0/accent.css || true
+    # gtk.css imports it. basic/95-settings.sh writes it from settings.local;
+    # until then an empty one, so the import always finds a file.
+    [[ -e /usr/share/themes/BLE-Retro/gtk-3.0/focus.local.css ]] ||
+        install_root_file 0644 /dev/null /usr/share/themes/BLE-Retro/gtk-3.0/focus.local.css || true
     install_root_file 0644 "$STYLE/greeter.conf" "$GREETER_DROPIN" || true
     ok "Login screen style in place — it shows at the next logout."
 fi

@@ -39,11 +39,25 @@
 #                           hover, the notification frame;
 #                           in tmux, the current tab, the active pane border,
 #                           the picked row of prefix+s/w and copy mode, and the
-#                           session name while prefix is held
+#                           session name while prefix is held; the text you
+#                           highlight with the mouse in Alacritty; and the
+#                           rest of "the important thing" everywhere: selected
+#                           text and the current match in vim and Firefox, GTK
+#                           selections, the hovered row and open tab in yazi,
+#                           fzf's picked row, lazygit's active panel border,
+#                           the played part of ncmpcpp's bar, Flameshot's
+#                           capture frame, a ring on the lock screen, the
+#                           login screen's password field
 #   BLE_I3_UNFOCUSED_COLOR  every other window's border and title bar in i3,
 #                           in the floating desktop — tiled, they stay grey;
 #                           rofi's prompt, the frame of low notifications;
-#                           in tmux, the session name (bottom left)
+#                           in tmux, the session name (bottom left); and "the
+#                           less important thing" next to each one above: the
+#                           other search matches in vim and Firefox, a GTK row
+#                           under the mouse, yazi's parent/preview row, fzf's
+#                           matched letters and prompt, lazygit's border while
+#                           you search, the rest of ncmpcpp's bar, Flameshot's
+#                           picked tool
 #
 # A server rolls all five too: it has no i3, but it has tmux.
 #

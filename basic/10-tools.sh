@@ -29,10 +29,6 @@ index_of() {
 
 tool_cloned() { [[ -d "${DIRS[$1]}/.git" ]]; }
 
-# A machine predating linux-configuration/ has the checkout itself at the old $HOME
-# path. Cloning again would leave two copies, so it is reported and left alone.
-unconverted() { [[ ! -L "${LINKS[$1]}" && -d "${LINKS[$1]}/.git" ]]; }
-
 # The answers an installer would stop to ask for, gathered up front by ./setup.sh.
 # zsh/bash get --no-login-shell on EVERY run, or both would fight over `chsh`.
 tool_args() {
@@ -65,11 +61,6 @@ install_tool() {
 
     if [[ "${SCOPES[$i]}" == gui ]] && is_server; then
         skip "Tool '$name' is desktop-only — skipped (server profile)."
-        return 0
-    fi
-    if unconverted "$i"; then
-        warn "$name — still a clone at ${linkpath/#$HOME/\~}, from before linux-configuration/."
-        warn "Move it into $CONFIG_DIR (leaving the old path as a symlink), then re-run."
         return 0
     fi
 

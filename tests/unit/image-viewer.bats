@@ -37,25 +37,6 @@ setup() {
     grep -qxF "nsxiv -a -- $IMG/notes.txt" "$FAKE_LOG"
 }
 
-@test "57-image-viewer: yazi's old plain nsxiv opener is moved to b-images" {
-    pkg_status nsxiv installed; pkg_status libheif-plugin-libde265 installed; pkg_status xdotool installed
-    mkdir -p "$(dirname "$YAZI_TOML")" "$HOME/.i3rc"
-    printf '%s\n' '[opener]' 'image = [' \
-        $'\t{ run = \'nsxiv -a -- %s\', orphan = true, desc = "nsxiv", for = "unix" },' ']' \
-        > "$YAZI_TOML"
-    # The repo is mounted read-only and the module chmods the script: run a copy.
-    local copy="$BATS_TEST_TMPDIR/repo"
-    mkdir -p "$copy/basic" "$copy/image-viewer"
-    cp -r "$REPO/lib" "$copy/"
-    cp "$REPO/basic/57-image-viewer.sh" "$copy/basic/"
-    cp "$REPO"/image-viewer/* "$copy/image-viewer/"
-    run bash "$copy/basic/57-image-viewer.sh" </dev/null
-    [ "$status" -eq 0 ]
-    grep -qF "run = '~/.local/bin/b-images -- %s'" "$YAZI_TOML"
-    ! grep -qF "run = 'nsxiv" "$YAZI_TOML"
-    [ "$(readlink "$HOME/.local/bin/b-images")" = "$copy/image-viewer/b-images" ]
-}
-
 @test "57-image-viewer: nsxiv gets the terminal's 3px border, no title bar" {
     pkg_status nsxiv installed; pkg_status libheif-plugin-libde265 installed; pkg_status xdotool installed
     mkdir -p "$HOME/.i3rc"

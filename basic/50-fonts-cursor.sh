@@ -89,27 +89,6 @@ else
     skip "$FONT_FAMILY not on disk — leaving other fonts alone."
 fi
 
-# The JetBrainsMono this module used to install, before Cascadia Code NF made it
-# redundant. Left behind, the greeter and fontconfig would still resolve onto it.
-OLD_SYS_FONT_DIR="/usr/local/share/fonts/jetbrains-mono-nerd-font"
-OLD_JB_CONF="$HOME/.config/fontconfig/conf.d/60-jetbrainsmono-default.conf"
-if [[ -e "$OLD_JB_CONF" ]]; then
-    step "Removing the old JetBrainsMono fontconfig rule"
-    run rm -f "$OLD_JB_CONF"
-    run fc-cache -rf
-    ok "Old JetBrainsMono rule removed."
-fi
-if [[ -d "$OLD_SYS_FONT_DIR" ]]; then
-    if [[ "$DRY_RUN" != true ]] && ! can_sudo; then
-        warn "sudo unavailable — $OLD_SYS_FONT_DIR left in place."
-    else
-        step "Removing the old system-wide JetBrainsMono"
-        run sudo rm -rf "$OLD_SYS_FONT_DIR"
-        run sudo fc-cache -f
-        ok "Old system-wide JetBrainsMono removed."
-    fi
-fi
-
 # ── 3. The login screen ──────────────────────────────────────────────────────
 # The greeter cannot read $HOME, so it needs a copy in /usr/local/share/fonts.
 SYS_FONT_DIR="/usr/local/share/fonts/cascadia-code-nf"

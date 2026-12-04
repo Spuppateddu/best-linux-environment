@@ -101,3 +101,15 @@ setup() {
 @test "easyeffects/local/ is git-ignored" {
     grep -qx 'easyeffects/local/' "$REPO/.gitignore"
 }
+
+@test "ble-easyeffects-start: the EasyEffects sink monitor follows the sink volume" {
+    fake_cmd pgrep 'exit 0'
+    fake_cmd pactl 'echo "96	easyeffects_sink	PipeWire"'
+    fake_cmd easyeffects 'exit 0'
+    fake_cmd pw-cli 'echo "pw-cli $*" >> "$FAKE_LOG"'
+    mkdir -p "$HOME/.config/easyeffects/db"
+    echo 'lastLoadedOutputPreset=EarPods' > "$HOME/.config/easyeffects/db/easyeffectsrc"
+    run bash "$REPO/easyeffects/ble-easyeffects-start"
+    [ "$status" -eq 0 ]
+    grep -q 'pw-cli s easyeffects_sink Props .*"monitor.channel-volumes" true' "$FAKE_LOG"
+}
