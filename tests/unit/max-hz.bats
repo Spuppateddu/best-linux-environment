@@ -66,10 +66,11 @@ DP-2 connected (normal left inverted right x axis y axis)
     pkg_status arandr installed
     # The repo is mounted read-only and the module chmods the script: run a copy.
     local copy="$BATS_TEST_TMPDIR/repo"
-    mkdir -p "$copy/basic" "$copy/max-hz"
+    mkdir -p "$copy/basic" "$copy/max-hz" "$copy/primary-monitor"
     cp -r "$REPO/lib" "$copy/"
     cp "$REPO/basic/80-arandr.sh" "$copy/basic/"
     cp "$REPO/max-hz/b-max-hz" "$copy/max-hz/"
+    cp "$REPO/primary-monitor/b-primary-monitor" "$copy/primary-monitor/"
     BLE_PROFILE=desktop run bash "$copy/basic/80-arandr.sh" </dev/null
     [ "$status" -eq 0 ]
     grep -qx 'exec_always --no-startup-id ~/.local/bin/b-max-hz' "$HOME/.i3rc/11-max-hz.local"

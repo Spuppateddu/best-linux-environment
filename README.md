@@ -1060,6 +1060,13 @@ repos install into it, and fonts before the tools that render them. Items marked
    every monitor that is on to the highest rate of its current resolution at each
    i3 login and restart. A monitor that is off stays off. After changing the layout
    in ARandR, run `b-max-hz` by hand.
+   It also links **`b-primary-monitor`** (`primary-monitor/b-primary-monitor`)
+   and writes `~/.i3rc/11-primary-monitor.local`. That file uses `exec`, so it runs
+   only once, at login. On a laptop with external monitors, an external one becomes
+   primary, and the laptop screen goes last, on the right. DisplayPort (or DVI) wins
+   over HDMI: laptop + DP + HDMI gives `DP | HDMI | laptop`. Workspace 1 moves to the
+   primary and workspace 2 to the laptop. A laptop alone, or a PC with no laptop
+   screen, is left as it is. A monitor plugged in after login is set by hand.
 26. **`90-opencode`** *(secondary)* — [opencode](https://opencode.ai) terminal
    AI coding agent via its official user-local script (installs to
    `~/.local/bin/opencode`). That script is fetched from `opencode.ai` and piped
