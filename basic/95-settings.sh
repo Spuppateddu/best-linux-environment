@@ -473,8 +473,17 @@ ALA="$HOME/.alacritty"
 if [[ ! -d "$ALA" ]]; then
     skip "${ALA/#$HOME/\~} not cloned yet — no terminal cursor to colour (./setup.sh clones it)."
 elif hooked "$ALA/alacritty.toml" "colors.local.toml"; then
+    # The text you highlight with the mouse takes i3's focused colour, the one
+    # tmux already paints its copy-mode selection with, so a selection looks
+    # the same inside tmux and out of it.
+    SELECTION=""
+    [[ -n "$BLE_I3_BORDER_COLOR" ]] && SELECTION="
+# The text you highlight with the mouse: BLE_I3_BORDER_COLOR, like tmux's copy mode.
+[colors.selection]
+background = '0x$(color_hex "$BLE_I3_BORDER_COLOR")'
+text = '0x$(color_text_on "$BLE_I3_BORDER_COLOR")'"
     write_gen "$ALA/colors.local.toml" <<EOF
-# Written by best-linux-environment — settings.local, BLE_CURSOR_COLOR.
+# Written by best-linux-environment — settings.local, BLE_CURSOR_COLOR and BLE_I3_BORDER_COLOR.
 # Do NOT edit: every run rewrites it. Change the colour in
 # ${BLE_ROOT/#$HOME/\~}/settings.local, then re-run.
 #
@@ -485,6 +494,7 @@ cursor = '0x$CURSOR_HEX'
 # The character the block sits on: dark on a light cursor (every colour in the
 # palette), white on a dark one you set yourself, so it always reads.
 text = '0x$(color_text_on "$BLE_CURSOR_COLOR")'
+$SELECTION
 EOF
     # Alacritty watches its own imports and re-reads them, so there is nothing
     # to reload here — the cursor changes colour in the windows already open.

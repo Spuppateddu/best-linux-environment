@@ -39,7 +39,8 @@
 #                           hover, the notification frame;
 #                           in tmux, the current tab, the active pane border,
 #                           the picked row of prefix+s/w and copy mode, and the
-#                           session name while prefix is held
+#                           session name while prefix is held; the text you
+#                           highlight with the mouse in Alacritty
 #   BLE_I3_UNFOCUSED_COLOR  every other window's border and title bar in i3,
 #                           in the floating desktop — tiled, they stay grey;
 #                           rofi's prompt, the frame of low notifications;

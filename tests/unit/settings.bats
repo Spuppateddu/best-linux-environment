@@ -83,6 +83,17 @@ run_settings() {
     grep -qx "text = '0xffffff'" "$HOME/.alacritty/colors.local.toml"
 }
 
+@test "95-settings: the terminal selection takes i3's focused colour" {
+    mkdir -p "$HOME/.alacritty"
+    printf 'import = ["~/.alacritty/colors.local.toml"]\n' > "$HOME/.alacritty/alacritty.toml"
+    run_settings BLE_I3_BORDER_COLOR=#0f3d7c BLE_CURSOR_COLOR=#fdb825
+    [ "$status" -eq 0 ]
+    f="$HOME/.alacritty/colors.local.toml"
+    grep -qx '\[colors.selection\]' "$f"
+    grep -qx "background = '0x0f3d7c'" "$f"
+    grep -qx "text = '0xffffff'" "$f"
+}
+
 @test "95-settings: a #rrggbb prompt is exact on truecolor, the nearest 256 elsewhere" {
     mkdir -p "$HOME/.bash" "$HOME/.zsh"; touch "$HOME/.bash/bashrc" "$HOME/.zsh/zshrc"
     run_settings BLE_PROMPT_COLOR_USER=#0f3d7c BLE_PROMPT_COLOR_PATH=178
