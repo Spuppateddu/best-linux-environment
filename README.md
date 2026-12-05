@@ -1057,11 +1057,16 @@ repos install into it, and fonts before the tools that render them. Items marked
      ones are on, resolution, refresh rate, position, rotation, primary. A set is
      told apart by each monitor's EDID (the ID the monitor sends) and its port, so
      the same monitors on the same ports get the same layout back. Monitors it has
-     never seen get `b-primary-monitor`, then `b-max-hz` (below).
+     never seen get `b-primary-monitor`, then `b-max-hz` (below). Either way each
+     monitor runs at the highest refresh rate of its resolution: a saved layout
+     keeps its resolution and position, but never a lower rate.
    - **Then it stays on** and saves every change within 10 seconds (ARandR,
      `b-max-hz` by hand…). Plugging in a set it already knows restores that set's
      layout. At an i3 restart it only saves. Layouts are in
      `~/.config/b-monitor-layout/`, one file per set: delete one to forget it.
+   - After it changes the layout, and once at login, it paints the wallpaper
+     again (`b-wallpaper restore`): feh draws it for the monitors it saw, so a
+     later layout change left it out of place.
    - By hand: `b-monitor-layout save`, `b-monitor-layout restore`.
 
    **`b-max-hz`** (`max-hz/b-max-hz`) sets every monitor that is on to

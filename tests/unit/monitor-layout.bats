@@ -27,6 +27,10 @@ verbose() {
 SAVED='--output DP-2 --mode 3440x1440 --rate 59.97 --pos 0x0 --rotate normal
 --output DP-4 --mode 2560x1440 --rate 120.00 --pos 3440x0 --rotate normal --primary'
 
+# SAVED at each resolution's highest rate: what restore asks for.
+MAXED='--output DP-2 --mode 3440x1440 --rate 100.00 --pos 0x0 --rotate normal
+--output DP-4 --mode 2560x1440 --rate 164.96 --pos 3440x0 --rotate normal --primary'
+
 eval "$(declare -f setup | sed '1s/^setup/helpers_setup/')"
 setup() {
     helpers_setup
@@ -61,7 +65,7 @@ layouts() { cat "$XDG_CONFIG_HOME"/b-monitor-layout/*.layout 2>/dev/null; }
     layouts | grep -qx -- '--output DP-2 --mode 3440x1440 --rate 59.97 --pos 0x0 --rotate left'
 }
 
-@test "monitor-layout: restore puts the saved layout back for the same monitors" {
+@test "monitor-layout: restore puts the saved layout back, at the highest refresh rate" {
     "$REPO/monitor-layout/b-monitor-layout" save
     # After a reboot X started both at 60 Hz, DP-2 on the right.
     sed -i 's/59.97\*+ 100.00/59.97 + 100.00*/' "$STATE/current"
@@ -69,10 +73,11 @@ layouts() { cat "$XDG_CONFIG_HOME"/b-monitor-layout/*.layout 2>/dev/null; }
     sed -i 's/120.00\*+/120.00 +/; s/^   1920x1080     60.00$/   1920x1080     60.00*/' "$STATE/current"
     run "$REPO/monitor-layout/b-monitor-layout" restore
     [ "$status" -eq 0 ]
-    grep -qx "xrandr $(tr '\n' ' ' <<< "$SAVED" | sed 's/ $//')" "$FAKE_LOG"
+    grep -qx "xrandr $(tr '\n' ' ' <<< "$MAXED" | sed 's/ $//')" "$FAKE_LOG"
 }
 
 @test "monitor-layout: restore leaves the layout alone when it is already the saved one" {
+    sed -i 's/59.97\*+ 100.00/59.97 + 100.00*/; s/120.00\*+ 164.96/120.00 + 164.96*/' "$STATE/current"
     "$REPO/monitor-layout/b-monitor-layout" save
     run "$REPO/monitor-layout/b-monitor-layout" restore
     [ "$status" -eq 0 ]
@@ -88,6 +93,15 @@ layouts() { cat "$XDG_CONFIG_HOME"/b-monitor-layout/*.layout 2>/dev/null; }
     grep -qx 'b-primary-monitor' "$FAKE_LOG"
     ! grep -q '^xrandr' "$FAKE_LOG"
     [ "$(ls "$XDG_CONFIG_HOME/b-monitor-layout" | wc -l)" -eq 2 ]
+}
+
+@test "monitor-layout: a saved rate the monitor does not list for that mode stays" {
+    "$REPO/monitor-layout/b-monitor-layout" save
+    sed -i 's/--mode 2560x1440 --rate 120.00/--mode 1280x720 --rate 50.00/' "$XDG_CONFIG_HOME"/b-monitor-layout/*.layout
+    run "$REPO/monitor-layout/b-monitor-layout" restore
+    [ "$status" -eq 0 ]
+    grep -q '^xrandr .*--output DP-4 --mode 1280x720 --rate 50.00 ' "$FAKE_LOG"
+    grep -q '^xrandr .*--output DP-2 --mode 3440x1440 --rate 100.00 ' "$FAKE_LOG"
 }
 
 @test "monitor-layout: a refused saved layout falls back to the best one" {
@@ -106,7 +120,8 @@ layouts() { cat "$XDG_CONFIG_HOME"/b-monitor-layout/*.layout 2>/dev/null; }
     sed -i 's/120.00 --pos/60.00 --pos/' "$XDG_CONFIG_HOME"/b-monitor-layout/*.layout
     "$REPO/monitor-layout/b-monitor-layout" 3>&- &
     sleep 1
-    grep -q '^xrandr .*--rate 60.00' "$FAKE_LOG"
+    # Saved at 60 Hz, restored at the best rate of that resolution.
+    grep -q '^xrandr .*--rate 164.96 --pos 3440x0' "$FAKE_LOG"
     # The user picks 164.96 Hz in ARandR.
     sed -i 's/120.00\*+ 164.96/120.00 + 164.96*/' "$STATE/current"
     sleep 1
@@ -163,4 +178,28 @@ layouts() { cat "$XDG_CONFIG_HOME"/b-monitor-layout/*.layout 2>/dev/null; }
     [ -L "$HOME/.local/bin/b-monitor-layout" ]
     [ -L "$HOME/.local/bin/b-max-hz" ]
     [ -L "$HOME/.local/bin/b-primary-monitor" ]
+}
+
+@test "monitor-layout: at login it paints the wallpaper again for the restored layout" {
+    fake_cmd b-wallpaper 'echo "b-wallpaper $*" >> "$FAKE_LOG"'
+    "$REPO/monitor-layout/b-monitor-layout" save
+    sed -i 's/120.00 --pos/60.00 --pos/' "$XDG_CONFIG_HOME"/b-monitor-layout/*.layout
+    "$REPO/monitor-layout/b-monitor-layout" 3>&- &
+    sleep 0.6
+    touch "$STATE/stop"
+    wait
+    # After xrandr, never before: feh must see the new monitors.
+    [ "$(grep -n '^xrandr ' "$FAKE_LOG" | cut -d: -f1)" -lt "$(grep -n '^b-wallpaper restore$' "$FAKE_LOG" | cut -d: -f1)" ]
+}
+
+@test "monitor-layout: a layout changed while it watches paints the wallpaper again" {
+    fake_cmd b-wallpaper 'echo "b-wallpaper $*" >> "$FAKE_LOG"'
+    "$REPO/monitor-layout/b-monitor-layout" watch 3>&- &
+    sleep 0.6
+    [ ! -s "$FAKE_LOG" ]
+    sed -i 's/120.00\*+ 164.96/120.00 + 164.96*/' "$STATE/current"
+    sleep 1
+    touch "$STATE/stop"
+    wait
+    grep -qx 'b-wallpaper restore' "$FAKE_LOG"
 }

@@ -10,7 +10,8 @@
 #                             the saved layout for these monitors, or if there is
 #                             none, external monitor primary on a laptop
 #                             (b-primary-monitor) and the best resolution and rate
-#                             (b-max-hz). Then it stays on and saves every change.
+#                             (b-max-hz). Either way each monitor gets the highest
+#                             refresh rate of its resolution. Then it stays on and saves every change.
 #                             At an i3 restart it only saves: the session already
 #                             runs one.
 #   b-monitor-layout watch    save the current layout and keep saving changes,
@@ -18,6 +19,9 @@
 #   b-monitor-layout save     save the current layout now.
 #   b-monitor-layout restore  restore the saved layout for these monitors (or the
 #                             best one, as at login).
+#
+# After it changes the layout (and once at login) it paints the wallpaper again
+# (b-wallpaper restore), since feh draws it for the monitors it saw at the time.
 #
 # While it watches, plugging in a set of monitors it already knows restores that
 # set's layout, instead of saving the new monitor as off over it.
@@ -99,6 +103,43 @@ best() {
     fi
 }
 
+# Paint the wallpaper again for the monitors as they are now: feh draws it once,
+# for the layout it saw, so a layout that changed after it leaves it out of place.
+repaint() {
+    command -v b-wallpaper >/dev/null || return 0
+    b-wallpaper restore >/dev/null 2>&1 || true
+}
+
+# The saved layout with each monitor at the highest refresh rate its saved
+# resolution offers now: the resolution and position are kept, the rate is always
+# the best. A rate the monitor does not list stays as saved.
+max_rates() {
+    xrandr --current | awk -v saved="$1" '
+        /^[^ \t]/ { out = ($2 == "connected") ? $1 : ""; next }
+        out != "" {
+            for (j = 2; j <= NF; j++) {
+                r = $j; gsub(/[*+]/, "", r)
+                if (r != "" && r + 0 > best[out, $1] + 0) best[out, $1] = r
+            }
+        }
+        END {
+            n = split(saved, lines, "\n")
+            for (i = 1; i <= n; i++) {
+                k = split(lines[i], f, " "); o = ""; m = ""
+                for (j = 1; j < k; j++) {
+                    if (f[j] == "--output") o = f[j + 1]
+                    if (f[j] == "--mode") m = f[j + 1]
+                }
+                line = ""
+                for (j = 1; j <= k; j++) {
+                    if (j > 1 && f[j - 1] == "--rate" && ((o, m) in best)) f[j] = best[o, m]
+                    line = line (j > 1 ? " " : "") f[j]
+                }
+                print line
+            }
+        }'
+}
+
 restore() {
     local file args
     file="$(file_for "$(monitors)")"
@@ -108,7 +149,7 @@ restore() {
         save
         return 0
     fi
-    args="$(grep -v '^#' "$file")"
+    args="$(max_rates "$(grep -v '^#' "$file")")"
     if [[ "$args" == "$(layout)" ]]; then
         echo "b-monitor-layout: already at the saved layout."
         return 0
@@ -137,6 +178,7 @@ watch() {
         else
             save
         fi
+        repaint
         last="$(layout)"; last_mons="$mons"
     done
 }
@@ -144,12 +186,13 @@ watch() {
 case "${1:-}" in
     -h|--help) usage; exit 0 ;;
     save) save ;;
-    restore) restore ;;
+    restore) restore; repaint ;;
     watch|"")
         # One watcher per X session. A second one (i3 restart, a re-run) only saves.
         exec 9>"$LOCK"
         if ! flock -n 9; then save; exit 0; fi
-        [[ "${1:-}" == watch ]] || restore
+        # At login the wallpaper may already be painted for the old layout.
+        [[ "${1:-}" == watch ]] || { restore; repaint; }
         watch
         ;;
     *) usage >&2; exit 2 ;;
