@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Per-keyboard key remaps, as udev hwdb files from keyboard/ (every *.hwdb there).
-# Today: the Epomaker TH66 Pro's Left Ctrl types ` and ~ and its Fn row types
-# F1-F12, and the HHKB Hybrid's
-# Power, Sleep and Print Screen keys do nothing. Only those keyboards change.
+# Today: the HHKB Hybrid's Power, Sleep and Print Screen keys do nothing. Only
+# that keyboard changes. Caps Lock -> Ctrl is not here: it is setxkbmap
+# ctrl:nocaps in the i3 config, for every keyboard.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
 
 HWDB_DIR=/etc/udev/hwdb.d
 SRCS=("$BLE_ROOT"/keyboard/*.hwdb)
+# Remaps this module used to install and no longer ships: removed on the next
+# run, so a PC that had them goes back to what the keyboard sends.
+STALE=("$HWDB_DIR/90-ble-epomaker-th66.hwdb")
 
 # Rebuild the hwdb and re-read every keyboard, so the remap is live now:
 # no reboot, no re-plug.
@@ -20,6 +23,9 @@ if [[ "${1:-}" == "--check" ]]; then
     for src in "${SRCS[@]}"; do
         cmp -s "$src" "$HWDB_DIR/$(basename "$src")" || exit 1
     done
+    for old in "${STALE[@]}"; do
+        [[ -e "$old" ]] && exit 1
+    done
     exit 0
 fi
 if [[ "${1:-}" == --uninstall ]]; then
@@ -28,6 +34,9 @@ if [[ "${1:-}" == --uninstall ]]; then
     for src in "${SRCS[@]}"; do
         dest="$HWDB_DIR/$(basename "$src")"
         [[ -e "$dest" ]] && dests+=("$dest")
+    done
+    for old in "${STALE[@]}"; do
+        [[ -e "$old" ]] && dests+=("$old")
     done
     [[ ${#dests[@]} -gt 0 ]] || { skip "No keyboard remap installed."; exit 0; }
     remove_files --sudo "${dests[@]}"
@@ -49,9 +58,16 @@ ROOT_FILE_CHANGED=false
 for src in "${SRCS[@]}"; do
     install_root_file 0644 "$src" "$HWDB_DIR/$(basename "$src")"
 done
+stale=()
+for old in "${STALE[@]}"; do
+    [[ -e "$old" ]] && stale+=("$old")
+done
+if [[ ${#stale[@]} -gt 0 ]]; then
+    remove_files --sudo "${stale[@]}"
+    ROOT_FILE_CHANGED=true
+    ok "Old Epomaker TH66 Pro remap removed: its keys do what the board sends again."
+fi
 if [[ "$ROOT_FILE_CHANGED" == true ]]; then
     reload_hwdb
-    ok "Epomaker TH66 Pro: Left Ctrl now types \` (Shift+Left Ctrl: ~). Caps Lock is your Ctrl."
-    ok "Epomaker TH66 Pro: Fn + number row now types F1-F12 (not F3 and F4)."
     ok "HHKB Hybrid: Power, Sleep and Print Screen keys now do nothing."
 fi
