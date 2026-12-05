@@ -681,7 +681,7 @@ Three pieces here, each optional to use:
 
 | | What it does | When |
 | --- | --- | --- |
-| `b-update` | `apt update` → `full-upgrade` → `autoremove --purge` → `snap refresh` → `flatpak update` | when you type it |
+| `b-update` | `apt update` → `full-upgrade` → `autoremove --purge` → `snap refresh` → `flatpak update` → firmware (`fwupdmgr refresh` + `update`) | when you type it |
 | `auto-updates` *(secondary)* | adds `${distro_id}:${distro_codename}-updates` to unattended-upgrades' list, so bug fixes go in automatically too | every day, by Ubuntu's own `apt-daily-upgrade.timer` |
 | the count | `b-update --count`, shown in the bars below; hidden at 0 | always |
 
@@ -691,6 +691,16 @@ one thing `boot.sh` never does. `auto-updates` uses the system's own tool
 instead: it already handles the apt lock, logs to
 `/var/log/unattended-upgrades/`, survives a run that is cut off, and never
 reboots the machine.
+
+**Firmware is never installed automatically.** `b-update` installs it last
+(BIOS, the Secure Boot block list, disks, docks…): `fwupdmgr` asks for each
+device, nothing reboots, and at the end it says if a reboot is needed to apply
+it. `b-update -y` only lists firmware updates: a BIOS update cut off by a power
+loss can brick a PC, and a Secure Boot list update can stop an old USB stick or
+second system from booting, so it stays your choice. What *is* automatic is
+Ubuntu's own `fwupd-refresh.timer`, which checks for new firmware twice a day
+and shows the "firmware update available" notification. A firmware problem
+(LVFS down, a device that refuses) is a yellow warning, not a failed run.
 
 **The count** is what `apt full-upgrade` would install right now — a
 simulation, no root needed. It can be lower than `apt list --upgradable`: that
@@ -790,8 +800,8 @@ repos install into it, and fonts before the tools that render them. Items marked
    everything **now**, in one command — `sudo apt update`, `apt full-upgrade`
    (`full-`, so an update that needs a new package, like a kernel, is not left
    behind), `apt autoremove --purge`, then `snap refresh` and `flatpak update`
-   when they are installed. It stops at the first step that fails, says when a
-   reboot is needed, and `b-update -y` does not ask. `b-update --count` changes
+   when they are installed, then firmware with `fwupdmgr` (asks per device). It
+   stops at the first package step that fails, says when a reboot is needed, and `b-update -y` does not ask. `b-update --count` changes
    nothing: it prints how many updates are waiting, for the bars. See
    [Updates](#updates).
 7. **`27-browser-clean`** *(desktop)* — **`b-browser-clean`**, linked into

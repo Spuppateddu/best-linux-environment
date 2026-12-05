@@ -67,6 +67,55 @@ LOG
     [ ! -s "$FAKE_LOG" ]
 }
 
+# fwupd_fake RC_GET_UPDATES UPDATE_STATE — a fwupdmgr that logs each call;
+# get-updates exits RC (0 = something waiting, 2 = nothing), refresh and update
+# exit 2 ("nothing to do"), get-devices reports one device in UPDATE_STATE.
+fwupd_fake() {
+    export FW_GET_RC="$1" FW_STATE="${2:-2}"
+    fake_cmd fwupdmgr 'echo "fwupdmgr $*" >> "$FAKE_LOG"
+        case "$1" in
+            get-updates) exit "$FW_GET_RC" ;;
+            get-devices) echo "{ \"UpdateState\" : $FW_STATE }" ;;
+            *) exit 2 ;;
+        esac'
+}
+
+@test "b-update: firmware is refreshed and installed last, without rebooting" {
+    fwupd_fake 0
+    b_update
+    [ "$status" -eq 0 ]
+    [ "$(tail -n 3 "$FAKE_LOG" | head -n 2)" = "sudo fwupdmgr update --no-reboot-check
+fwupdmgr update --no-reboot-check" ]
+    grep -qx 'fwupdmgr refresh' "$FAKE_LOG"
+    [[ "$output" != *"firmware update."* ]]
+}
+
+@test "b-update: says to reboot when a firmware update waits for one" {
+    fwupd_fake 0 4
+    b_update
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Reboot to finish the firmware update"* ]]
+}
+
+@test "b-update -y: firmware is only listed, never installed" {
+    fwupd_fake 0
+    b_update -y
+    [ "$status" -eq 0 ]
+    ! grep -q 'fwupdmgr update' "$FAKE_LOG"
+    [[ "$output" == *"Firmware updates are waiting"* ]]
+    fwupd_fake 2
+    b_update -y
+    [[ "$output" == *"No firmware updates."* ]]
+}
+
+@test "b-update: a firmware failure is a warning, not a failed run" {
+    fake_cmd fwupdmgr 'echo "fwupdmgr $*" >> "$FAKE_LOG"; exit 1'
+    b_update
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Could not download the firmware list"* ]]
+    ! grep -q 'fwupdmgr update' "$FAKE_LOG"
+}
+
 @test "26-update: links b-update into ~/.local/bin, and a re-run changes nothing" {
     run bash "$REPO/basic/26-update.sh" </dev/null
     [ "$status" -eq 0 ]

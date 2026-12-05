@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # b-update — update everything on this machine, now: apt (lists, full-upgrade,
-# autoremove), then snap and flatpak when they are here. Linked into ~/.local/bin
+# autoremove), then snap, flatpak and firmware (fwupd) when they are here. Linked into ~/.local/bin
 # by basic/26-update.sh, so zsh and bash both find it on PATH.
 set -euo pipefail
 
@@ -13,7 +13,10 @@ Usage: b-update [-y | --count]
     3. sudo apt autoremove --purge
     4. sudo snap refresh          (only if snap is installed)
     5. flatpak update             (only if flatpak is installed)
-  -y        answer yes to apt and flatpak instead of asking
+    6. sudo fwupdmgr refresh + update   (firmware: BIOS, Secure Boot list, disks…;
+                                          only if fwupd is installed; asks per device)
+  -y        answer yes to apt and flatpak instead of asking. Firmware is then only
+            listed, never installed: a BIOS or Secure Boot update stays your choice
   --count   print how many apt updates are waiting, and change nothing
             (the i3 bar and tmux over ssh show it; no root needed)
 USAGE
@@ -65,7 +68,38 @@ if command -v flatpak >/dev/null 2>&1; then
     flatpak update ${YES[@]+"${YES[@]}"}
 fi
 
+# fw ARGS — sudo fwupdmgr ARGS. Its exit code 2 means "nothing to do": not a failure.
+fw() { local rc=0; sudo fwupdmgr "$@" || rc=$?; [[ $rc -eq 0 || $rc -eq 2 ]]; }
+warn() { printf '\033[1;33m! %s\033[0m\n' "$*"; }
+
+FW_REBOOT=false
+if command -v fwupdmgr >/dev/null 2>&1; then
+    step "firmware (fwupdmgr)"
+    # A firmware problem (LVFS down, a device that refuses) is only a warning:
+    # the packages above are already up to date.
+    if ! fw refresh; then
+        warn "Could not download the firmware list; firmware skipped."
+    elif [[ ${#YES[@]} -gt 0 ]]; then
+        # get-updates exits 0 only when something is waiting.
+        if fwupdmgr get-updates >/dev/null 2>&1; then
+            warn "Firmware updates are waiting. -y never installs them: run 'b-update' to choose."
+        else
+            echo "No firmware updates."
+        fi
+    else
+        # --no-reboot-check: fwupdmgr must not reboot here; we say it at the end.
+        fw update --no-reboot-check || warn "A firmware update failed (see above)."
+        # UpdateState 4 = installed, waiting for a reboot to be applied.
+        if fwupdmgr get-devices --json 2>/dev/null | grep -Eq '"UpdateState" *: *4\b'; then
+            FW_REBOOT=true
+        fi
+    fi
+fi
+
 printf '\n\033[1;32m✓ Everything is up to date.\033[0m\n'
+if [[ "$FW_REBOOT" == true ]]; then
+    warn "Reboot to finish the firmware update. Keep the PC on power while it boots."
+fi
 # Written by update-notifier when a new kernel, libc or similar needs a restart.
 if [[ -e "${BLE_REBOOT_REQUIRED:-/var/run/reboot-required}" ]]; then
     printf '\033[1;33m! A reboot is needed to finish (a new kernel or core library).\033[0m\n'
