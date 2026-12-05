@@ -681,6 +681,60 @@ progressbar_color         = "$S_256"
 EOF
 fi
 
+# Claude Code: the text you highlight with the mouse focused. A custom theme,
+# Claude's dark one with only the selection changed (Claude keeps the text's
+# own colour on it, so there is no text colour to set). settings.json picks it
+# only while the theme is still Claude's default, "auto": a theme chosen with
+# /theme stays. That key is the only one touched in settings.json. opencode has
+# nothing to set: its themes have no selection colour.
+CLAUDE_THEME="$HOME/.claude/themes/ble-focus.json"
+CLAUDE_SETTINGS="$HOME/.claude/settings.json"
+# claude_theme_pick FROM TO — settings.json's theme FROM → TO, the file resolved
+# first (tmux's install.sh may make it a link). FROM "auto" also matches no key.
+claude_theme_pick() {
+    local from="$1" to="$2" f cur new
+    f="$(readlink -f "$CLAUDE_SETTINGS" 2>/dev/null || printf '%s' "$CLAUDE_SETTINGS")"
+    if [[ -f "$f" ]]; then
+        cur="$(jq -r '.theme // "auto"' "$f" 2>/dev/null)" \
+            || { warn "${CLAUDE_SETTINGS/#$HOME/\~} is not valid JSON — Claude theme left as it is."; return 0; }
+    else
+        cur=auto
+    fi
+    [[ "$cur" == "$from" ]] || return 0
+    if [[ "$DRY_RUN" == true ]]; then
+        printf '%s  would set:%s theme = %s in %s\n' "$C_DIM" "$C_OFF" "$to" "${CLAUDE_SETTINGS/#$HOME/\~}"
+        return 0
+    fi
+    if [[ -f "$f" ]]; then
+        new="$(jq --arg t "$to" '.theme = $t' "$f")"
+    else
+        mkdir -p "$(dirname "$f")"
+        new="$(jq -n --arg t "$to" '{theme: $t}')"
+    fi
+    printf '%s\n' "$new" > "$f"
+    ok "Claude theme → $to (a new claude shows it)."
+}
+if ! have_local_bin claude && ! has_cmd claude; then
+    skip "Claude Code not installed — no selection colour to set."
+elif ! has_cmd jq; then
+    skip "jq not installed — no Claude selection colour to set."
+elif [[ -z "$F_HEX" ]]; then
+    drop_gen "$CLAUDE_THEME" "Claude's own theme"
+    claude_theme_pick custom:ble-focus auto
+else
+    write_gen "$CLAUDE_THEME" <<EOF
+{
+  "_comment": "$GEN_HEAD",
+  "name": "Focus colour (i3)",
+  "base": "dark",
+  "overrides": {
+    "selectionBg": "#$F_HEX"
+  }
+}
+EOF
+    claude_theme_pick auto custom:ble-focus
+fi
+
 # ini_set FILE KEY VALUE  — set KEY=VALUE under [General] of an app's own ini file,
 # leaving every other line alone. For the files an app writes itself.
 ini_set() {

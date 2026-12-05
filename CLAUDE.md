@@ -36,3 +36,18 @@ Everything runs in Docker, so the machine is never touched. Run it on every chan
 - `BLE_ANSWERS=FILE` answers the lists of `./setup.sh` without a terminal (format in
   `lib/ui.sh`). Tests use it; an answer that matches no row stops the run.
 - shellcheck fails on any warning; `.shellcheckrc` says which codes are off and why.
+
+## The two colours: primary and secondary
+
+Every PC has two colours, in `settings.local` (Warhammer 40k Space Marine chapter colours,
+one chapter per PC, e.g. Dark Angels on pallante):
+
+- **Primary** = `BLE_I3_BORDER_COLOR`, the focused i3 window. Use it for the important
+  thing: focus, the text you select, the current match, the active tab or row.
+- **Secondary** = `BLE_I3_UNFOCUSED_COLOR`, the unfocused windows. Use it for the less
+  important thing next to it: other matches, a hover, the rest of a bar.
+
+When I say "the primary colour", I mean this one, never a theme's own accent.
+`basic/95-settings.sh` (sections 4 and 4d) writes both colours into every app that can take
+them: Alacritty, tmux, vim, yazi, lazygit, ncmpcpp, Claude Code, flameshot and others.
+A new app that has a selection or focus colour gets a block there too.

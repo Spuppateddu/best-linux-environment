@@ -94,6 +94,34 @@ run_settings() {
     grep -qx "text = '0xffffff'" "$f"
 }
 
+@test "95-settings: Claude's selection takes i3's focused colour, picked while the theme is auto" {
+    mkdir -p "$HOME/.local/bin" "$HOME/.claude"
+    printf '#!/bin/sh\n' > "$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"
+    printf '{\n  "theme": "auto",\n  "hooks": {}\n}\n' > "$HOME/.claude/settings.json"
+    run_settings BLE_I3_BORDER_COLOR=#00401a BLE_I3_UNFOCUSED_COLOR=#d8cfa8
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    [ "$(jq -r '.overrides.selectionBg' "$HOME/.claude/themes/ble-focus.json")" = "#00401a" ]
+    [ "$(jq -r .base "$HOME/.claude/themes/ble-focus.json")" = dark ]
+    [ "$(jq -r .theme "$HOME/.claude/settings.json")" = "custom:ble-focus" ]
+    [ "$(jq -c .hooks "$HOME/.claude/settings.json")" = "{}" ]
+}
+
+@test "95-settings: a Claude theme picked with /theme is left alone" {
+    mkdir -p "$HOME/.local/bin" "$HOME/.claude"
+    printf '#!/bin/sh\n' > "$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"
+    echo '{"theme": "light"}' > "$HOME/.claude/settings.json"
+    run_settings BLE_I3_BORDER_COLOR=#00401a BLE_I3_UNFOCUSED_COLOR=#d8cfa8
+    [ "$status" -eq 0 ]
+    [ "$(jq -r .theme "$HOME/.claude/settings.json")" = light ]
+    [ -f "$HOME/.claude/themes/ble-focus.json" ]
+}
+
+@test "95-settings: no Claude Code, no Claude theme" {
+    run_settings BLE_I3_BORDER_COLOR=#00401a BLE_I3_UNFOCUSED_COLOR=#d8cfa8
+    [ "$status" -eq 0 ]
+    [ ! -e "$HOME/.claude/themes/ble-focus.json" ]
+}
+
 @test "95-settings: a #rrggbb prompt is exact on truecolor, the nearest 256 elsewhere" {
     mkdir -p "$HOME/.bash" "$HOME/.zsh"; touch "$HOME/.bash/bashrc" "$HOME/.zsh/zshrc"
     run_settings BLE_PROMPT_COLOR_USER=#0f3d7c BLE_PROMPT_COLOR_PATH=178
