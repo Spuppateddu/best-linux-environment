@@ -7,7 +7,10 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
 title "LightDM (login screen)"
 require_desktop "LightDM"
 
-apt_ensure lightdm lightdm-gtk-greeter
+# xserver-xorg by name: Ubuntu 26.04's desktop is Wayland only and ships no X
+# server, and LightDM merely recommends one — apt left it out on a real install,
+# LightDM then failed at boot and the PC came up on a bare console.
+apt_ensure xserver-xorg lightdm lightdm-gtk-greeter
 
 # ── the look: wallpapers/default.jpg behind a gruvbox, Windows 95 style box ──
 # The greeter runs as the lightdm user, who cannot read $HOME: copies, not links.
@@ -30,7 +33,10 @@ fi
 # The real switch is systemd's display-manager.service alias; whichever DM it
 # points at is the one that starts at boot.
 current_dm="$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" .service 2>/dev/null || true)"
-if [[ "$current_dm" == lightdm ]]; then
+# The file too: an earlier run of this module moved only the alias, and left
+# gdm3 in the file for the next package upgrade to read back.
+dm_file="$(basename "$(cat /etc/X11/default-display-manager 2>/dev/null)" 2>/dev/null || true)"
+if [[ "$current_dm" == lightdm && "$dm_file" == lightdm ]]; then
     skip "LightDM is already the default display manager."
     ok "LightDM ready."
     exit 0
@@ -46,6 +52,9 @@ step "Making LightDM the default display manager (replacing ${current_dm:-none})
 # Preseed the shared debconf question so dpkg-reconfigure runs non-interactively
 # now and package upgrades don't flip the default back to GDM later.
 run sudo debconf-set-selections <<< "lightdm shared/default-x-display-manager select lightdm"
+# The file is what every display manager's package script reads back first, over
+# the debconf answer: left on gdm3, the next upgrade moves the alias back to GDM.
+run sudo tee /etc/X11/default-display-manager <<< /usr/sbin/lightdm >/dev/null
 # Reconfigure updates /etc/X11/default-display-manager and the systemd alias.
 run sudo env DEBIAN_FRONTEND=noninteractive dpkg-reconfigure lightdm
 

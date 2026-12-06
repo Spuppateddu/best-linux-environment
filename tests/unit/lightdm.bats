@@ -32,3 +32,18 @@ setup() {
     run grep -E '^position=.*[0-9]\.[0-9]' "$REPO/login-screen/greeter.conf"
     [ "$status" -eq 1 ]
 }
+
+@test "lightdm: the X server is installed by name (Ubuntu 26.04 ships none)" {
+    # LightDM only recommends xserver-xorg; without it the PC boots to a console.
+    : > "$FAKE_DPKG"
+    run bash "$REPO/basic/30-lightdm.sh" </dev/null
+    [ "$status" -eq 0 ]
+    grep -q 'apt-get install -y .*xserver-xorg' "$FAKE_LOG"
+}
+
+@test "lightdm: the default display manager file names LightDM, not only the alias" {
+    # gdm3's and lightdm's package scripts read this file back on every upgrade.
+    run bash "$REPO/basic/30-lightdm.sh" </dev/null
+    [ "$status" -eq 0 ]
+    grep -qx 'sudo tee /etc/X11/default-display-manager' "$FAKE_LOG"
+}
