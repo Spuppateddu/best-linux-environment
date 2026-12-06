@@ -276,7 +276,9 @@ apt_ensure() {
     # If we didn't already refresh above, do it now so we don't install against a
     # stale index (404s on superseded versions).
     [[ "$refreshed" == true ]] || apt_refresh
-    sudo apt-get install -y "${MISSING[@]}"
+    # noninteractive: a package's debconf question (lightdm's "default display
+    # manager" list) would stop the run on a dialog; the modules set the answers.
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "${MISSING[@]}"
     ok "apt: installed ${MISSING[*]}."
 }
 
@@ -302,7 +304,7 @@ apt_remove() {
         return 1
     fi
     step "apt: removing ${#present[@]} package(s): ${present[*]}"
-    sudo apt-get remove -y "${present[@]}"
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y "${present[@]}"
     ok "apt: removed ${present[*]}."
 }
 

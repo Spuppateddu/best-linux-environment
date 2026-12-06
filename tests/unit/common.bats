@@ -52,6 +52,21 @@ load helpers
     grep -qx 'apt-get install -y brave-browser' "$FAKE_LOG"
 }
 
+@test "apt_ensure: apt asks no debconf question (lightdm's display manager list)" {
+    fake_cmd apt-get 'echo "frontend=${DEBIAN_FRONTEND:-} apt-get $*" >> "$FAKE_LOG"'
+    ble 'apt_ensure lightdm'
+    [ "$status" -eq 0 ]
+    grep -qx 'frontend=noninteractive apt-get install -y lightdm' "$FAKE_LOG"
+}
+
+@test "apt_remove: apt asks no debconf question" {
+    fake_cmd apt-get 'echo "frontend=${DEBIAN_FRONTEND:-} apt-get $*" >> "$FAKE_LOG"'
+    pkg_status okular installed
+    ble 'apt_remove okular'
+    [ "$status" -eq 0 ]
+    grep -qx 'frontend=noninteractive apt-get remove -y okular' "$FAKE_LOG"
+}
+
 @test "apt_ensure: an installed package is left alone" {
     pkg_status git installed
     ble 'apt_ensure git'
