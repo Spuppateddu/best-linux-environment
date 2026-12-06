@@ -1148,7 +1148,9 @@ That repo's `README.md` documents all of it: the chromeless UI and its
 `Ctrl+Shift+B` toggle, the Super+h/j/k/l tab keys and the one-second header peek
 they trigger, why the bindings are at the browser level rather than in Vimium C,
 and exactly which parts of your profile are never touched (bookmarks, history,
-cookies, logins, sessions, containers, search engines — all of it).
+cookies, logins, sessions, containers, your list of search engines — all of it).
+The one search setting it makes: DuckDuckGo becomes the default engine, in
+Firefox, Chrome and Brave, through each browser's policy file.
 
 **Which add-ons get installed is a question**, asked with all the others:
 
