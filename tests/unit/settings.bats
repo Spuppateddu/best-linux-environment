@@ -617,6 +617,29 @@ fake_xinput() {
     grep -qx 'user_pref("ui.textHighlightBackground", "#d7af00");' "$f"
 }
 
+@test "95-settings: Firefox's selected tab takes the focused colour, and follows a change" {
+    mkdir -p "$HOME/.firefox/chrome"
+    echo 'cat user.settings.local.js' > "$HOME/.firefox/install.sh"
+    echo '@import url("userChrome.settings.local.css");' > "$HOME/.firefox/chrome/userChrome.css"
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    f="$HOME/.firefox/chrome/userChrome.settings.local.css"
+    grep -qx ':root { --ble-focus-color: #0f3d7c; --ble-focus-text: #ffffff; }' "$f"
+    run_settings 'BLE_I3_BORDER_COLOR=#fdb825' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    grep -qx ':root { --ble-focus-color: #fdb825; --ble-focus-text: #1d2021; }' "$f"
+}
+
+@test "95-settings: a userChrome.css without the hook gets no colour file, and says so" {
+    mkdir -p "$HOME/.firefox/chrome"
+    echo 'cat user.settings.local.js' > "$HOME/.firefox/install.sh"
+    echo ':root{}' > "$HOME/.firefox/chrome/userChrome.css"
+    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    [ "$status" -eq 0 ]
+    [ ! -e "$HOME/.firefox/chrome/userChrome.settings.local.css" ]
+    [[ "$output" == *"does not load userChrome.settings.local.css"* ]]
+}
+
 @test "95-settings: GTK selections focused, a hovered row faintly unfocused" {
     mkdir -p "$HOME/.config/gtk-4.0"
     echo '@import url("focus.local.css");' > "$HOME/.config/gtk-4.0/gtk.css"

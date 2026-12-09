@@ -975,7 +975,7 @@ EOF
     fi
 fi
 
-# ── 6. Firefox: its own title bar, its selection colours ────────────────────
+# ── 6. Firefox: its own title bar, its selection colours, its selected tab ──
 # The repo's install.sh appends user.settings.local.js to user.js, where the
 # last pref wins — same trick fonts.local uses next door for the sizes.
 FF="$HOME/.firefox"
@@ -1015,6 +1015,23 @@ EOF
         drop_gen "$FF/user.settings.local.js" "~/.firefox/user.js"
     fi
     CHANGED_FIREFOX="$GEN_CHANGED"
+
+    # The selected tab in the focused window's colour. A stylesheet, not a pref:
+    # userChrome.css imports this file and paints the tab from its two variables,
+    # the way fonts.local hands it the chrome font size next door.
+    if hooked "$FF/chrome/userChrome.css" "userChrome.settings.local.css"; then
+        if [[ -n "$F_HEX" ]]; then
+            write_gen "$FF/chrome/userChrome.settings.local.css" <<EOF
+/* Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR.
+   Do NOT edit: every run rewrites it. userChrome.css paints the selected tab
+   from these two; without them, the theme's own colours stand. */
+:root { --ble-focus-color: #$F_HEX; --ble-focus-text: #$F_TXT; }
+EOF
+        else
+            drop_gen "$FF/chrome/userChrome.settings.local.css" "~/.firefox/chrome/userChrome.css"
+        fi
+        [[ "$GEN_CHANGED" == true ]] && CHANGED_FIREFOX=true
+    fi
 fi
 
 # ── 6b. the trackpad speed ───────────────────────────────────────────────────
@@ -1135,7 +1152,7 @@ fi
 # Firefox reads its prefs out of the profile, and only its own install.sh puts
 # them there. Re-run for that one repo, and only when the pref actually moved.
 if [[ "$CHANGED_FIREFOX" == true && -x "$FF/install.sh" ]]; then
-    step "Re-applying the Firefox config, so the new pref reaches the profile"
+    step "Re-applying the Firefox config, so the new pref or colour reaches the profile"
     bash "$BLE_ROOT/basic/10-tools.sh" firefox || warn "Could not re-apply ~/.firefox."
     warn "Restart Firefox to see it."
 fi

@@ -42,7 +42,8 @@
 #                           session name while prefix is held; the text you
 #                           highlight with the mouse in Alacritty; and the
 #                           rest of "the important thing" everywhere: selected
-#                           text and the current match in vim and Firefox, GTK
+#                           text and the current match in vim and Firefox,
+#                           the selected tab in Firefox, GTK
 #                           selections, the hovered row and open tab in yazi,
 #                           fzf's picked row, lazygit's active panel border,
 #                           the played part of ncmpcpp's bar, Flameshot's
