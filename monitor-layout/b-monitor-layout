@@ -25,6 +25,11 @@
 #
 # While it watches, plugging in a set of monitors it already knows restores that
 # set's layout, instead of saving the new monitor as off over it.
+#
+# There is always a monitor on: a layout with every monitor off is never saved nor
+# restored, and if the monitors left on are all gone (the laptop screen was off and
+# the external one is unplugged) it turns the laptop screen back on, or the first
+# connected monitor when there is no laptop screen.
 # Layouts live in ~/.config/b-monitor-layout, one file per set of monitors.
 set -euo pipefail
 
@@ -76,12 +81,27 @@ monitors() {
     ' | sort
 }
 
+# True when the layout (xrandr arguments, one output per line) has a monitor on.
+any_on() { grep -q -- ' --mode ' <<< "$1"; }
+
+# If no connected monitor is on, turn one on: the laptop screen, else the first.
+ensure_visible() {
+    local outs out
+    any_on "$(layout)" && return 0
+    outs="$(xrandr --current | awk '$2 == "connected" { print $1 }')"
+    [[ -n "$outs" ]] || return 0
+    out="$(grep -m1 -E '^(eDP|LVDS|DSI)' <<< "$outs" || head -n1 <<< "$outs")"
+    echo "b-monitor-layout: no monitor was on, turning on $out." >&2
+    xrandr --output "$out" --auto --primary || true
+}
+
 file_for() { echo "$DIR/$(printf '%s\n' "$1" | md5sum | cut -c1-16).layout"; }
 
 save() {
     local mons cur file
     mons="$(monitors)"; cur="$(layout)"
     [[ -n "$mons" && -n "$cur" ]] || return 0
+    any_on "$cur" || return 0   # never remember a black screen
     file="$(file_for "$mons")"
     [[ -f "$file" && "$(grep -v '^#' "$file")" == "$cur" ]] && return 0
     mkdir -p "$DIR"
@@ -146,10 +166,18 @@ restore() {
     if [[ ! -f "$file" ]]; then
         echo "b-monitor-layout: these monitors have no saved layout, using the best one."
         best
+        ensure_visible
         save
         return 0
     fi
     args="$(max_rates "$(grep -v '^#' "$file")")"
+    if ! any_on "$args"; then
+        echo "b-monitor-layout: $file has every monitor off, using the best layout." >&2
+        best
+        ensure_visible
+        save
+        return 0
+    fi
     if [[ "$args" == "$(layout)" ]]; then
         echo "b-monitor-layout: already at the saved layout."
         return 0
@@ -157,9 +185,11 @@ restore() {
     # shellcheck disable=SC2086  # one argument per word, as saved
     if xrandr $args; then
         echo "b-monitor-layout: restored $file"
+        ensure_visible
     else
         echo "b-monitor-layout: xrandr refused $file, using the best layout." >&2
         best
+        ensure_visible
         save
     fi
 }
@@ -175,6 +205,8 @@ watch() {
         mons="$(monitors)"
         if [[ "$mons" != "$last_mons" && -f "$(file_for "$mons")" ]]; then
             restore || true
+        elif ! any_on "$cur"; then
+            ensure_visible
         else
             save
         fi

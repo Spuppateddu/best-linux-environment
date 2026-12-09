@@ -203,3 +203,46 @@ layouts() { cat "$XDG_CONFIG_HOME"/b-monitor-layout/*.layout 2>/dev/null; }
     wait
     grep -qx 'b-wallpaper restore' "$FAKE_LOG"
 }
+
+# Laptop screen on its own, turned off: what X says after the external monitor that
+# was the only one on is unplugged.
+LAPTOP_OFF='Screen 0: minimum 8 x 8, current 1920 x 1080, maximum 32767 x 32767
+eDP-1 connected (normal left inverted right x axis y axis) 344mm x 194mm
+   1920x1080     60.00 +  165.00
+HDMI-1 disconnected 1920x1080+0+0 (normal left inverted right x axis y axis)'
+laptop_off() {
+    printf '%s\n' "$LAPTOP_OFF" > "$STATE/current"
+    printf '%s\n' 'Screen 0: minimum 8 x 8' \
+        'eDP-1 connected (normal left inverted right x axis y axis)' \
+        '	EDID: ' '		00ffffffffffff00eeee' '	BorderDimensions: 4' \
+        'HDMI-1 disconnected (normal left inverted right x axis y axis)' > "$STATE/verbose"
+}
+
+@test "monitor-layout: a layout with every monitor off is never saved" {
+    laptop_off
+    run "$REPO/monitor-layout/b-monitor-layout" save
+    [ "$status" -eq 0 ]
+    [ -z "$(layouts)" ]
+}
+
+@test "monitor-layout: a saved layout with every monitor off is not restored, the laptop screen goes on" {
+    laptop_off
+    mkdir -p "$XDG_CONFIG_HOME/b-monitor-layout"
+    file="$XDG_CONFIG_HOME/b-monitor-layout/$(printf '%s\n' 'eDP-1 00ffffffffffff00eeee' | md5sum | cut -c1-16).layout"
+    printf '%s\n' '# old, from before the fix' '--output eDP-1 --off' > "$file"
+    run "$REPO/monitor-layout/b-monitor-layout" restore
+    [ "$status" -eq 0 ]
+    ! grep -qx 'xrandr --output eDP-1 --off' "$FAKE_LOG"
+    grep -qx 'xrandr --output eDP-1 --auto --primary' "$FAKE_LOG"
+}
+
+@test "monitor-layout: unplugging the only monitor on while it watches turns the laptop screen on" {
+    "$REPO/monitor-layout/b-monitor-layout" watch 3>&- &
+    sleep 0.6
+    laptop_off
+    sleep 1
+    touch "$STATE/stop"
+    wait
+    grep -qx 'xrandr --output eDP-1 --auto --primary' "$FAKE_LOG"
+    ! layouts | grep -q -- '--output eDP-1 --off'
+}
