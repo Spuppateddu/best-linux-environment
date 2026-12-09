@@ -23,3 +23,6 @@ tests/e2e/logs/
 
 # Your own EasyEffects presets and autoload rules: they fit only your speakers.
 easyeffects/local/
+
+# Backups ./setup.sh makes of the personal files above on a new install
+*.new-install-backup

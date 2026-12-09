@@ -356,6 +356,20 @@ color_text_on() {
     if (( lum < 128 )); then printf 'ffffff'; else printf '1d2021'; fi
 }
 
+# color_dark_for_light_text N  — rrggbb of colour N, darkened just enough that
+# white text reads on it (the same hue, deeper); a dark N comes back as it is.
+# For an app that paints a background but keeps its own light text on top.
+color_dark_for_light_text() {
+    local hex r g b pct=100
+    hex="$(color_hex "$1")"
+    r=$(( 16#${hex:0:2} )); g=$(( 16#${hex:2:2} )); b=$(( 16#${hex:4:2} ))
+    # 110, not color_text_on's 128: the app's text is light grey, not white.
+    while (( (299 * r * pct + 587 * g * pct + 114 * b * pct) / 100000 >= 110 )); do
+        pct=$(( pct - 5 ))
+    done
+    printf '%02x%02x%02x' $(( r * pct / 100 )) $(( g * pct / 100 )) $(( b * pct / 100 ))
+}
+
 # color_swatch N  — a block painted in colour N, for a terminal that has colours;
 # nothing on one that has not, so a log file does not fill with escapes.
 color_swatch() {

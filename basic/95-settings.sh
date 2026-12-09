@@ -563,7 +563,7 @@ elif [[ -z "$BLE_I3_BORDER_COLOR" ]]; then
     CHANGED_TMUX="$GEN_CHANGED"
 elif hooked "$TMUXRC/config" "colors.local.conf"; then
     FOCUS_STYLE="#[bg=#$(color_hex "$BLE_I3_BORDER_COLOR")]#[fg=#$(color_text_on "$BLE_I3_BORDER_COLOR")]"
-    SESSION_STYLE="#[bg=#D79921]"
+    SESSION_STYLE="#[bg=#D79921]#[fg=#$(color_text_on "#D79921")]"
     [[ -n "$BLE_I3_UNFOCUSED_COLOR" ]] &&
         SESSION_STYLE="#[bg=#$(color_hex "$BLE_I3_UNFOCUSED_COLOR")]#[fg=#$(color_text_on "$BLE_I3_UNFOCUSED_COLOR")]"
     write_gen "$TMUXRC/colors.local.conf" <<EOF
@@ -668,7 +668,9 @@ fi
 
 # ncmpcpp: the part of the song played focused, the rest unfocused. ncmpcpp reads
 # ~/.config/ncmpcpp/config (the i3 repo's) and then this one; it refuses an option
-# set in both, which is why the i3 repo leaves these two out.
+# set in both, which is why the i3 repo leaves these two out. ncmpcpp counts the
+# 256 colours from 1, not 0 ("1" is the terminal's colour 0), so each index is
+# written +1: without it the yellow 214 showed as 213, pink.
 if ! has_cmd ncmpcpp; then
     skip "ncmpcpp not installed — no progress bar colour to set."
 elif [[ -z "$F_256" || -z "$S_256" ]]; then
@@ -676,14 +678,16 @@ elif [[ -z "$F_256" || -z "$S_256" ]]; then
 elif hooked "$HOME/.config/ncmpcpp/config" "best-linux-environment writes"; then
     write_gen "$HOME/.ncmpcpp/config" <<EOF
 # $GEN_HEAD
-progressbar_elapsed_color = "$F_256"
-progressbar_color         = "$S_256"
+progressbar_elapsed_color = "$((F_256 + 1))"
+progressbar_color         = "$((S_256 + 1))"
 EOF
 fi
 
 # Claude Code: the text you highlight with the mouse focused. A custom theme,
-# Claude's dark one with only the selection changed (Claude keeps the text's
-# own colour on it, so there is no text colour to set). settings.json picks it
+# Claude's dark one with only the selection changed. Claude keeps the text's
+# own light colour on it and has no key to change that, so a light focused
+# colour (a yellow) is darkened just enough for that text to read: same hue,
+# deeper. A dark one is written as it is. settings.json picks it
 # only while the theme is still Claude's default, "auto": a theme chosen with
 # /theme stays. That key is the only one touched in settings.json. opencode has
 # nothing to set: its themes have no selection colour.
@@ -728,7 +732,7 @@ else
   "name": "Focus colour (i3)",
   "base": "dark",
   "overrides": {
-    "selectionBg": "#$F_HEX"
+    "selectionBg": "#$(color_dark_for_light_text "#$F_HEX")"
   }
 }
 EOF

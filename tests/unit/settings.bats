@@ -106,6 +106,14 @@ run_settings() {
     [ "$(jq -c .hooks "$HOME/.claude/settings.json")" = "{}" ]
 }
 
+@test "95-settings: a light focused colour is darkened for Claude's selection, so its light text reads" {
+    mkdir -p "$HOME/.local/bin" "$HOME/.claude"
+    printf '#!/bin/sh\n' > "$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"
+    run_settings BLE_I3_BORDER_COLOR=#fdb825 BLE_I3_UNFOCUSED_COLOR=#9a1115
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    [ "$(jq -r '.overrides.selectionBg' "$HOME/.claude/themes/ble-focus.json")" = "#8b6514" ]
+}
+
 @test "95-settings: a Claude theme picked with /theme is left alone" {
     mkdir -p "$HOME/.local/bin" "$HOME/.claude"
     printf '#!/bin/sh\n' > "$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"
@@ -708,8 +716,9 @@ TOML
     echo '# best-linux-environment writes them' > "$HOME/.config/ncmpcpp/config"
     run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
     [ "$status" -eq 0 ]
-    grep -qx 'progressbar_elapsed_color = "24"' "$HOME/.ncmpcpp/config"
-    grep -qx 'progressbar_color         = "178"' "$HOME/.ncmpcpp/config"
+    # ncmpcpp counts colours from 1 (1 is the terminal's colour 0), so each is the 256-colour index + 1.
+    grep -qx 'progressbar_elapsed_color = "25"' "$HOME/.ncmpcpp/config"
+    grep -qx 'progressbar_color         = "179"' "$HOME/.ncmpcpp/config"
 }
 
 @test "95-settings: Flameshot's two colour keys change, the rest of its ini stays" {
