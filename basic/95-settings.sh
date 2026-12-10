@@ -53,10 +53,10 @@ fi
 declare -A HAD=()
 for k in "${BLE_COLOR_KEYS[@]}"; do HAD[$k]="${!k}"; done
 
-# The two pairs — never equal, never the same hue. The cursor stands alone.
-roll_color_pair BLE_PROMPT_COLOR_USER BLE_PROMPT_COLOR_PATH
-roll_color_pair BLE_I3_BORDER_COLOR BLE_I3_UNFOCUSED_COLOR
-roll_color BLE_CURSOR_COLOR
+# The pair — never equal, never the same hue. Every surface's colour comes
+# from these two (settings_derive_colors), so derive again after the roll.
+roll_color_pair BLE_PRIMARY_COLOR BLE_SECONDARY_COLOR
+settings_derive_colors
 
 ROLLED=()
 for k in "${BLE_COLOR_KEYS[@]}"; do
@@ -64,7 +64,7 @@ for k in "${BLE_COLOR_KEYS[@]}"; do
 done
 
 if [[ ${#ROLLED[@]} -eq 0 ]]; then
-    step "Colours: all ${#BLE_COLOR_KEYS[@]} are yours, from settings.local."
+    step "Colours: both are yours, from settings.local."
     for k in "${BLE_COLOR_KEYS[@]}"; do
         printf '%s    %s (%s) — %s%s\n' "$C_DIM" "${!k}" "$(color_name "${!k}")" "${BLE_COLOR_WHAT[$k]}" "$C_OFF"
     done
@@ -83,8 +83,8 @@ else
     # rewrite a file that is yours.
     {
         printf '\n# Rolled by best-linux-environment on %s, once. Delete a line below to get a\n' "$(date '+%F')"
-        printf '# new colour for that one surface; edit it to keep the colour for good (0-255\n'
-        printf '# or #rrggbb; the two prompt colours must differ, and so must the two i3 ones).\n'
+        printf '# new one; edit it to keep the colour for good (0-255\n'
+        printf '# or #rrggbb; the two must differ).\n'
         for k in "${ROLLED[@]}"; do
             printf '%s=%s   # %s — %s\n' "$k" "${!k}" "$(color_name "${!k}")" "${BLE_COLOR_WHAT[$k]}"
         done
@@ -307,7 +307,7 @@ shell_file() {
         # pointer in i3's focused colour, the matched letters and the prompt in
         # its unfocused one. Exact on a truecolor terminal, the nearest of the
         # 256 elsewhere — the same choice the prompt makes.
-        printf '# fzf: the picked row in BLE_I3_BORDER_COLOR, matches and prompt in BLE_I3_UNFOCUSED_COLOR.\n'
+        printf '# fzf: the picked row in BLE_PRIMARY_COLOR, matches and prompt in BLE_SECONDARY_COLOR.\n'
         printf 'if [ "$COLORTERM" = truecolor ] || [ "$COLORTERM" = 24bit ]; then\n'
         printf '    export FZF_DEFAULT_OPTS="--color=bg+:#%s,fg+:#%s,hl+:#%s,pointer:#%s,marker:#%s,hl:#%s,prompt:#%s,info:#%s"\n' \
             "$F_HEX" "$F_TXT" "$F_TXT" "$F_HEX" "$S_HEX" "$S_HEX" "$S_HEX" "$S_HEX"
@@ -358,8 +358,8 @@ i3_colors_file() {
     local hex unhex text untext
     hex="#$(color_hex "$BLE_I3_BORDER_COLOR")";      text="#$(color_text_on "$BLE_I3_BORDER_COLOR")"
     unhex="#$(color_hex "$BLE_I3_UNFOCUSED_COLOR")"; untext="#$(color_text_on "$BLE_I3_UNFOCUSED_COLOR")"
-    printf '# Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR\n'
-    printf '# and BLE_I3_UNFOCUSED_COLOR.\n'
+    printf '# Written by best-linux-environment — settings.local, BLE_PRIMARY_COLOR\n'
+    printf '# and BLE_SECONDARY_COLOR.\n'
     printf '# Do NOT edit: every run rewrites it. Change the colour in\n'
     printf '# %s/settings.local, then re-run.\n' "${BLE_ROOT/#$HOME/\~}"
     printf '#\n'
@@ -515,12 +515,12 @@ elif hooked "$ALA/alacritty.toml" "colors.local.toml"; then
     # the same inside tmux and out of it.
     SELECTION=""
     [[ -n "$BLE_I3_BORDER_COLOR" ]] && SELECTION="
-# The text you highlight with the mouse: BLE_I3_BORDER_COLOR, like tmux's copy mode.
+# The text you highlight with the mouse: BLE_PRIMARY_COLOR, like tmux's copy mode.
 [colors.selection]
 background = '0x$(color_hex "$BLE_I3_BORDER_COLOR")'
 text = '0x$(color_text_on "$BLE_I3_BORDER_COLOR")'"
     write_gen "$ALA/colors.local.toml" <<EOF
-# Written by best-linux-environment — settings.local, BLE_CURSOR_COLOR and BLE_I3_BORDER_COLOR.
+# Written by best-linux-environment — settings.local, BLE_PRIMARY_COLOR.
 # Do NOT edit: every run rewrites it. Change the colour in
 # ${BLE_ROOT/#$HOME/\~}/settings.local, then re-run.
 #
@@ -567,7 +567,7 @@ elif hooked "$TMUXRC/config" "colors.local.conf"; then
     [[ -n "$BLE_I3_UNFOCUSED_COLOR" ]] &&
         SESSION_STYLE="#[bg=#$(color_hex "$BLE_I3_UNFOCUSED_COLOR")]#[fg=#$(color_text_on "$BLE_I3_UNFOCUSED_COLOR")]"
     write_gen "$TMUXRC/colors.local.conf" <<EOF
-# Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR and BLE_I3_UNFOCUSED_COLOR.
+# Written by best-linux-environment — settings.local, BLE_PRIMARY_COLOR and BLE_SECONDARY_COLOR.
 # Do NOT edit: every run rewrites it. Change it in ${BLE_ROOT/#$HOME/\~}/settings.local.
 set -g mode-style "bg=#$(color_hex "$BLE_I3_BORDER_COLOR"),fg=#$(color_text_on "$BLE_I3_BORDER_COLOR")"
 # The current tab and pane: i3's focused colour. The format is dracula's, as tab_format.sh leaves it.
@@ -580,11 +580,11 @@ EOF
 fi
 
 # ── 4d. the other apps: i3's two colours, primary for the important thing ────
-# Every block below follows the rule set at the top: BLE_I3_BORDER_COLOR for
-# focus, the selection, the current match; BLE_I3_UNFOCUSED_COLOR for the less
+# Every block below follows the rule set at the top: BLE_PRIMARY_COLOR for
+# focus, the selection, the current match; BLE_SECONDARY_COLOR for the less
 # important thing next to it. Each one writes a file this repo owns whole, read
 # by the app after its own config — except the two noted, which edit one key.
-GEN_HEAD="Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR and BLE_I3_UNFOCUSED_COLOR. Do NOT edit."
+GEN_HEAD="Written by best-linux-environment — settings.local, BLE_PRIMARY_COLOR and BLE_SECONDARY_COLOR. Do NOT edit."
 
 # Vim: the selection and the current search match focused, the other matches
 # unfocused. colorscheme.vim sources it from a ColorScheme autocmd, so a running
@@ -597,7 +597,7 @@ elif [[ -z "$F_HEX" || -z "$S_HEX" ]]; then
 elif hooked "$VIMDIR/config_files/colorscheme.vim" "focus.local.vim"; then
     write_gen "$VIMDIR/focus.local.vim" <<EOF
 " $GEN_HEAD
-" The selection and the current match: BLE_I3_BORDER_COLOR. The other matches: BLE_I3_UNFOCUSED_COLOR.
+" The selection and the current match: BLE_PRIMARY_COLOR. The other matches: BLE_SECONDARY_COLOR.
 highlight Visual    guibg=#$F_HEX guifg=#$F_TXT gui=NONE ctermbg=$F_256 ctermfg=$F_TXT256 cterm=NONE
 highlight IncSearch guibg=#$F_HEX guifg=#$F_TXT gui=bold ctermbg=$F_256 ctermfg=$F_TXT256 cterm=bold
 silent! highlight CurSearch guibg=#$F_HEX guifg=#$F_TXT gui=bold ctermbg=$F_256 ctermfg=$F_TXT256 cterm=bold
@@ -885,7 +885,7 @@ EOF
         focus_c="$(color_hex "$BLE_I3_BORDER_COLOR")"
         chip_bg="$(color_hex "$BLE_I3_UNFOCUSED_COLOR")"
         write_gen "$I3/eww/focus.local.scss" <<EOF
-// Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR and BLE_I3_UNFOCUSED_COLOR. Do NOT edit.
+// Written by best-linux-environment — settings.local, BLE_PRIMARY_COLOR and BLE_SECONDARY_COLOR. Do NOT edit.
 .ws.focused { background: #${focus_c}; color: #$(color_text_on "$BLE_I3_BORDER_COLOR"); }
 .bartext { color: #${focus_c}; }
 .wincount .vis { color: #${focus_c}; }
@@ -905,7 +905,7 @@ EOF
     second_hex="#$(color_hex "$BLE_I3_UNFOCUSED_COLOR")"; second_text="#$(color_text_on "$BLE_I3_UNFOCUSED_COLOR")"
     if hooked "$I3/rofi/launcher.rasi" "focus.local.rasi"; then
         write_gen "$I3/rofi/focus.local.rasi" <<EOF
-/* Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR and BLE_I3_UNFOCUSED_COLOR. Do NOT edit. */
+/* Written by best-linux-environment — settings.local, BLE_PRIMARY_COLOR and BLE_SECONDARY_COLOR. Do NOT edit. */
 * { accent: $focus_hex; on-accent: $focus_text; second: $second_hex; on-second: $second_text; }
 EOF
     fi
@@ -918,7 +918,7 @@ EOF
     for gtk_dir in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"; do
         hooked "$gtk_dir/gtk.css" "focus.local.css" || continue
         write_gen "$gtk_dir/focus.local.css" <<EOF
-/* Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR and BLE_I3_UNFOCUSED_COLOR. Do NOT edit. */
+/* Written by best-linux-environment — settings.local, BLE_PRIMARY_COLOR and BLE_SECONDARY_COLOR. Do NOT edit. */
 @define-color cat_accent    $focus_hex;
 @define-color cat_on_accent $focus_text;
 @define-color cat_second    $second_hex;
@@ -935,7 +935,7 @@ EOF
     # focused, low ones unfocused; critical stays red.
     if [[ -f "$HOME/.config/dunst/dunstrc" ]]; then
         write_gen "$HOME/.config/dunst/dunstrc.d/50-focus.local.conf" <<EOF
-# Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR and BLE_I3_UNFOCUSED_COLOR. Do NOT edit.
+# Written by best-linux-environment — settings.local, BLE_PRIMARY_COLOR and BLE_SECONDARY_COLOR. Do NOT edit.
 [global]
     frame_color = "$focus_hex"
 [urgency_low]
@@ -999,12 +999,16 @@ user_pref(\"browser.tabs.inTitlebar\", $IN_TITLEBAR);
     if [[ -n "$F_HEX" && -n "$S_HEX" ]]; then
         # Selected text and the current find-in-page match in the focused colour,
         # the other matches of "Highlight All" in the unfocused one.
-        FF_PREFS+="// BLE_I3_BORDER_COLOR: selected text and the current find match
+        # The current match one step off the selection colour: when the two are
+        # equal, Firefox paints the match in the INVERSE colour while its window
+        # has focus (#fdb825 came out #0247da blue). One step is not visible.
+        F_FIND="$(color_nudge "$F_HEX")"
+        FF_PREFS+="// BLE_PRIMARY_COLOR: selected text and the current find match
 user_pref(\"ui.highlight\", \"#$F_HEX\");
 user_pref(\"ui.highlighttext\", \"#$F_TXT\");
-user_pref(\"ui.textSelectAttentionBackground\", \"#$F_HEX\");
+user_pref(\"ui.textSelectAttentionBackground\", \"#$F_FIND\");
 user_pref(\"ui.textSelectAttentionForeground\", \"#$F_TXT\");
-// BLE_I3_UNFOCUSED_COLOR: the other matches of Highlight All
+// BLE_SECONDARY_COLOR: the other matches of Highlight All
 user_pref(\"ui.textHighlightBackground\", \"#$S_HEX\");
 user_pref(\"ui.textHighlightForeground\", \"#$S_TXT\");
 "
@@ -1026,7 +1030,7 @@ EOF
     if hooked "$FF/chrome/userChrome.css" "userChrome.settings.local.css"; then
         if [[ -n "$F_HEX" ]]; then
             write_gen "$FF/chrome/userChrome.settings.local.css" <<EOF
-/* Written by best-linux-environment — settings.local, BLE_I3_BORDER_COLOR.
+/* Written by best-linux-environment — settings.local, BLE_PRIMARY_COLOR.
    Do NOT edit: every run rewrites it. userChrome.css paints the selected tab
    from these two; without them, the theme's own colours stand. */
 :root { --ble-focus-color: #$F_HEX; --ble-focus-text: #$F_TXT; }
@@ -1037,6 +1041,39 @@ EOF
         [[ "$GEN_CHANGED" == true ]] && CHANGED_FIREFOX=true
     fi
 fi
+
+# ── 6c. Vimium C: its link hints and its find in the primary colour ─────────
+# One CSS file per browser repo. Each repo's own install puts it after the
+# repo's CSS, into the synced settings (a fresh install) AND into the copy of
+# Vimium C already installed, while the browser is closed: so a colour change
+# here reaches the hints (f / F) and the matches of its find (/) at the next run.
+# ASCII only: Firefox stores a non-Latin-1 string in another encoding.
+CHANGED_VIMIUM=()
+for VC_TOOL in firefox chrome brave; do
+    VC_DIR="$HOME/.$VC_TOOL"
+    [[ -d "$VC_DIR" ]] || continue
+    # Firefox writes it in install.sh; Chrome and Brave in launch.sh, which
+    # their install.sh runs and the menu entry runs again at every start.
+    VC_HOOK="$VC_DIR/launch.sh"
+    [[ "$VC_TOOL" == firefox ]] && VC_HOOK="$VC_DIR/install.sh"
+    hooked "$VC_HOOK" "vimium-c-colors.local.css" || continue
+    if [[ -n "$F_HEX" ]]; then
+        write_gen "$VC_DIR/vimium-c-colors.local.css" <<EOF
+/* Written by best-linux-environment - settings.local, BLE_PRIMARY_COLOR.
+   Do NOT edit: every run rewrites it. Comes after the repo's CSS, so it wins. */
+/* Link hints (f / F) */
+.LH, .D>.LH, .HM>.LH { background: #$F_HEX !important; border-color: #$F_HEX !important; color: #$F_TXT !important; }
+.LH > .MC { color: #$F_TXT !important; opacity: 0.4; }
+.LH > .MC ~ span { color: #$F_TXT !important; }
+/* Find (/): the matches on the page */
+/* #find:selection */
+::selection { background: #$F_HEX !important; color: #$F_TXT !important; }
+EOF
+    else
+        drop_gen "$VC_DIR/vimium-c-colors.local.css" "the repo's vimium-c-settings.json"
+    fi
+    [[ "$GEN_CHANGED" == true ]] && CHANGED_VIMIUM+=("$VC_TOOL")
+done
 
 # ── 6b. the trackpad speed ───────────────────────────────────────────────────
 # An Xorg file, so it holds for every login and every reconnect; root's, so it
@@ -1155,11 +1192,21 @@ fi
 
 # Firefox reads its prefs out of the profile, and only its own install.sh puts
 # them there. Re-run for that one repo, and only when the pref actually moved.
+# Vimium C's colours ride the same re-run: Firefox's install.sh writes them.
+[[ " ${CHANGED_VIMIUM[*]} " == *" firefox "* ]] && CHANGED_FIREFOX=true
 if [[ "$CHANGED_FIREFOX" == true && -x "$FF/install.sh" ]]; then
     step "Re-applying the Firefox config, so the new pref or colour reaches the profile"
     bash "$BLE_ROOT/basic/10-tools.sh" firefox || warn "Could not re-apply ~/.firefox."
     warn "Restart Firefox to see it."
 fi
+
+# Chrome and Brave: their install.sh hands Vimium C's new colours to the profile
+# (it waits while the browser is open; the menu entry writes them at the next start).
+for VC_TOOL in "${CHANGED_VIMIUM[@]}"; do
+    [[ "$VC_TOOL" == firefox || ! -x "$HOME/.$VC_TOOL/install.sh" ]] && continue
+    step "Re-applying the $VC_TOOL config, so Vimium C gets the new colour"
+    bash "$BLE_ROOT/basic/10-tools.sh" "$VC_TOOL" || warn "Could not re-apply ~/.$VC_TOOL."
+done
 
 # Every touchpad plugged in now: the ones with a tap setting and a speed.
 if [[ -n "$TRACKPAD_LIVE" && -n "${DISPLAY:-}" ]] && has_cmd xinput; then

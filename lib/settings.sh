@@ -20,8 +20,7 @@ BLE_ALIASES_SHARED="${BLE_ALIASES_SHARED:-$BLE_ROOT/aliases}"
 # surface it drives keeps whatever its own config repo ships.
 BLE_SETTING_KEYS=(
     BLE_EDITOR BLE_GIT_NAME BLE_GIT_EMAIL
-    BLE_PROMPT_COLOR_USER BLE_PROMPT_COLOR_PATH
-    BLE_CURSOR_COLOR BLE_I3_BORDER_COLOR BLE_I3_UNFOCUSED_COLOR
+    BLE_PRIMARY_COLOR BLE_SECONDARY_COLOR
     BLE_I3_TITLEBAR BLE_FIREFOX_TITLEBAR BLE_I3_BAR BLE_I3_DESKTOP BLE_IDLE_POWEROFF
     BLE_TERMINAL_OPACITY BLE_BAR_COLOR BLE_BAR_TEXT BLE_TRACKPAD_SPEED
     BLE_BROWSER_CLEAN_DAYS
@@ -34,30 +33,46 @@ BLE_BOOL_KEYS=(BLE_I3_TITLEBAR BLE_FIREFOX_TITLEBAR BLE_IDLE_POWEROFF)
 # Every key above that holds a colour: an xterm-256 number, or a #rrggbb you set. Validated together, rolled
 # together, and written back into settings.local together — so adding a colour
 # to a new surface is one line here and one write in basic/95-settings.sh.
-BLE_COLOR_KEYS=(
-    BLE_PROMPT_COLOR_USER BLE_PROMPT_COLOR_PATH
-    BLE_CURSOR_COLOR BLE_I3_BORDER_COLOR BLE_I3_UNFOCUSED_COLOR
+BLE_COLOR_KEYS=(BLE_PRIMARY_COLOR BLE_SECONDARY_COLOR)
+# Both are rolled on a server too: tmux and the prompt paint with them, and
+# those run everywhere.
+
+# The colours each surface reads, all worked out from the two above by
+# settings_derive_colors — never set in settings.local. The primary one is the
+# important thing (focus, the current match, the path, the cursor), the
+# secondary one the thing next to it (the other windows, user@host).
+BLE_DERIVED_COLOR_KEYS=(
+    BLE_I3_BORDER_COLOR BLE_I3_UNFOCUSED_COLOR
+    BLE_PROMPT_COLOR_PATH BLE_PROMPT_COLOR_USER BLE_CURSOR_COLOR
 )
-# The two i3 colours are rolled on a server too: tmux paints its session name
-# and list highlight with them, and tmux runs everywhere.
+
+# Keys an older settings.local may still hold. They are not read any more: a
+# line with one is warned about once and skipped, and the two keys above are
+# rolled in their place if they are missing.
+BLE_OLD_COLOR_KEYS=("${BLE_DERIVED_COLOR_KEYS[@]}")
 
 # What each colour paints, for the comment written beside it in settings.local
 # and for the list printed at the end of a run. One line per key above.
 declare -A BLE_COLOR_WHAT=(
-    [BLE_PROMPT_COLOR_USER]="user@host in the prompt"
-    [BLE_PROMPT_COLOR_PATH]="the current folder in the prompt"
-    [BLE_CURSOR_COLOR]="the terminal cursor"
-    [BLE_I3_BORDER_COLOR]="the focused window in i3, the current workspace and tmux tab"
-    [BLE_I3_UNFOCUSED_COLOR]="the unfocused windows in i3, tmux's session name"
+    [BLE_PRIMARY_COLOR]="primary: the focused window, the selection and current match, the path in the prompt, the cursor"
+    [BLE_SECONDARY_COLOR]="secondary: the unfocused windows, the other matches, user@host in the prompt"
 )
 
 BLE_EDITOR=""
 BLE_GIT_NAME=""; BLE_GIT_EMAIL=""
+BLE_PRIMARY_COLOR=""; BLE_SECONDARY_COLOR=""
 BLE_PROMPT_COLOR_USER=""; BLE_PROMPT_COLOR_PATH=""
 BLE_CURSOR_COLOR=""; BLE_I3_BORDER_COLOR=""; BLE_I3_UNFOCUSED_COLOR=""
 BLE_I3_TITLEBAR=""; BLE_FIREFOX_TITLEBAR=""; BLE_I3_BAR=""; BLE_I3_DESKTOP=""; BLE_IDLE_POWEROFF=""
 BLE_TERMINAL_OPACITY=""; BLE_BAR_COLOR=""; BLE_BAR_TEXT=""; BLE_TRACKPAD_SPEED=""
 BLE_BROWSER_CLEAN_DAYS=""
+
+# _settings_old KEY  — true when KEY is a colour key settings.local no longer reads.
+_settings_old() {
+    local k
+    for k in "${BLE_OLD_COLOR_KEYS[@]}"; do [[ "$k" == "$1" ]] && return 0; done
+    return 1
+}
 
 # _settings_known KEY  — true when KEY is one of the keys above.
 _settings_known() {
@@ -99,6 +114,10 @@ settings_load() {
                     ;;
         esac
 
+        if _settings_old "$key"; then
+            warn "settings.local line $n: '$key' is no longer read — use BLE_PRIMARY_COLOR and BLE_SECONDARY_COLOR. Delete the line."
+            continue
+        fi
         if ! _settings_known "$key"; then
             warn "settings.local line $n: unknown key '$key' — ignoring it."
             continue
@@ -107,6 +126,18 @@ settings_load() {
     done < "$BLE_SETTINGS_LOCAL"
 
     settings_validate
+    settings_derive_colors
+}
+
+# settings_derive_colors  — every surface's colour out of the two you set: the
+# primary for the focused window, the path in the prompt and the cursor; the
+# secondary for the other windows and user@host. Run again after a roll.
+settings_derive_colors() {
+    BLE_I3_BORDER_COLOR="$BLE_PRIMARY_COLOR"
+    BLE_PROMPT_COLOR_PATH="$BLE_PRIMARY_COLOR"
+    BLE_CURSOR_COLOR="$BLE_PRIMARY_COLOR"
+    BLE_I3_UNFOCUSED_COLOR="$BLE_SECONDARY_COLOR"
+    BLE_PROMPT_COLOR_USER="$BLE_SECONDARY_COLOR"
 }
 
 # settings_validate  — drop a value that would break the file it is written into.
@@ -196,23 +227,14 @@ settings_validate() {
         esac
     fi
 
-    # Equal colours are the one thing the prompt must never have: user@host and
-    # the path would run together into one unreadable line. Compared as hex, so
-    # 24 and #005f87 count as the same colour.
-    if [[ -n "$BLE_PROMPT_COLOR_USER" && -n "$BLE_PROMPT_COLOR_PATH" &&
-          "$(color_hex "$BLE_PROMPT_COLOR_USER")" == "$(color_hex "$BLE_PROMPT_COLOR_PATH")" ]]; then
-        warn "settings.local: both prompt colours are $BLE_PROMPT_COLOR_USER — they must differ."
-        warn "Dropping BLE_PROMPT_COLOR_PATH; a new one is rolled for you."
-        BLE_PROMPT_COLOR_PATH=""
-    fi
-
-    # Same rule for the two i3 classes: painted alike, no window would tell you
-    # which one has the keyboard, and that is the only reason they are coloured.
-    if [[ -n "$BLE_I3_BORDER_COLOR" && -n "$BLE_I3_UNFOCUSED_COLOR" &&
-          "$(color_hex "$BLE_I3_BORDER_COLOR")" == "$(color_hex "$BLE_I3_UNFOCUSED_COLOR")" ]]; then
-        warn "settings.local: both i3 window colours are $BLE_I3_BORDER_COLOR — they must differ."
-        warn "Dropping BLE_I3_UNFOCUSED_COLOR; a new one is rolled for you."
-        BLE_I3_UNFOCUSED_COLOR=""
+    # The two must differ: they are user@host and the path in the prompt, and
+    # the focused and unfocused windows in i3 — painted alike, neither pair
+    # tells you anything. Compared as hex, so 24 and #005f87 count as the same.
+    if [[ -n "$BLE_PRIMARY_COLOR" && -n "$BLE_SECONDARY_COLOR" &&
+          "$(color_hex "$BLE_PRIMARY_COLOR")" == "$(color_hex "$BLE_SECONDARY_COLOR")" ]]; then
+        warn "settings.local: both colours are $BLE_PRIMARY_COLOR — they must differ."
+        warn "Dropping BLE_SECONDARY_COLOR; a new one is rolled for you."
+        BLE_SECONDARY_COLOR=""
     fi
 
     # A newline would end the line it is written into early, and leave the rest
@@ -356,6 +378,16 @@ color_text_on() {
     if (( lum < 128 )); then printf 'ffffff'; else printf '1d2021'; fi
 }
 
+# color_nudge RRGGBB  — the same colour one step off in blue (down, or up from
+# 00): looks the same, but does not compare equal. For an app that changes a
+# colour when it equals another one (Firefox's current find match).
+color_nudge() {
+    local hex="${1#\#}" b
+    b=$(( 16#${hex:4:2} ))
+    (( b > 0 )) && b=$(( b - 1 )) || b=1
+    printf '%s%02x' "${hex:0:4}" "$b"
+}
+
 # color_dark_for_light_text N  — rrggbb of colour N, darkened just enough that
 # white text reads on it (the same hue, deeper); a dark N comes back as it is.
 # For an app that paints a background but keeps its own light text on top.
@@ -404,7 +436,7 @@ settings_show_colors() {
 settings_forget_colors() {
     local k keys="" tmp
     [[ -f "$BLE_SETTINGS_LOCAL" ]] || return 0
-    for k in "${BLE_COLOR_KEYS[@]}"; do keys+="${keys:+|}$k"; done
+    for k in "${BLE_COLOR_KEYS[@]}" "${BLE_OLD_COLOR_KEYS[@]}"; do keys+="${keys:+|}$k"; done
     tmp="$(mktemp)"
     awk -v keys="^[[:space:]]*($keys)[[:space:]]*=" '
         /^# Rolled by best-linux-environment on / { skip = 1; next }
@@ -416,15 +448,7 @@ settings_forget_colors() {
     ' "$BLE_SETTINGS_LOCAL" > "$tmp" && cat "$tmp" > "$BLE_SETTINGS_LOCAL"
     rm -f "$tmp"
     for k in "${BLE_COLOR_KEYS[@]}"; do printf -v "$k" '%s' ""; done
-}
-
-# roll_color KEY  — one colour out of the palette for KEY, when KEY has none yet.
-# No pairing rule, unlike the prompt below: these land one to a surface, so there
-# is nothing for them to have to look different from.
-roll_color() {
-    local n="${#BLE_PROMPT_PALETTE[@]}"
-    [[ -n "${!1}" ]] && return 0
-    printf -v "$1" '%s' "${BLE_PROMPT_PALETTE[RANDOM % n]}"
+    settings_derive_colors
 }
 
 # roll_color_pair KEY_A KEY_B  — pick two, once, keeping whichever is set. They
@@ -452,7 +476,7 @@ roll_color_pair() {
 }
 
 settings_load
-export "${BLE_SETTING_KEYS[@]}" BLE_SETTINGS_LOCAL BLE_ALIASES_LOCAL
+export "${BLE_SETTING_KEYS[@]}" "${BLE_DERIVED_COLOR_KEYS[@]}" BLE_SETTINGS_LOCAL BLE_ALIASES_LOCAL
 
 # settings_seed  — settings.local from its example (LIVE values, a working base),
 # and aliases.local as an empty file: the shared aliases are in `aliases`.
@@ -531,6 +555,6 @@ settings_fill() {
 # needs it, after it created or added to settings.local.
 settings_reload() {
     local k
-    for k in "${BLE_SETTING_KEYS[@]}"; do printf -v "$k" '%s' ""; done
+    for k in "${BLE_SETTING_KEYS[@]}" "${BLE_DERIVED_COLOR_KEYS[@]}"; do printf -v "$k" '%s' ""; done
     settings_load
 }

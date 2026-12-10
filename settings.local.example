@@ -19,55 +19,46 @@
 
 
 # ── The colours ──────────────────────────────────────────────────────────────
-# Five colours, one per surface: an xterm-256 number (0-255) or an exact
-# #rrggbb (e.g. #0f3d7c). Every one of them is left out
-# on purpose: the first run ROLLS them for you and writes them in at the bottom
-# of this file, so nothing changes under you afterwards and every PC ends up
-# looking like itself. DELETE A LINE DOWN THERE AND RE-RUN TO ROLL THAT ONE
-# AGAIN; set it by hand to keep the colour for good.
+# Two colours, and every surface takes one of them: an xterm-256 number (0-255)
+# or an exact #rrggbb (e.g. #0f3d7c). Both are left out on purpose: the first
+# run ROLLS them for you and writes them in at the bottom of this file, so
+# nothing changes under you afterwards and every PC ends up looking like
+# itself. DELETE A LINE DOWN THERE AND RE-RUN TO ROLL THAT ONE AGAIN; set it by
+# hand to keep the colour for good.
 #
-#   BLE_PROMPT_COLOR_USER   `user@host` in the prompt, in zsh and bash alike
-#   BLE_PROMPT_COLOR_PATH   the current folder in the prompt
-#   BLE_CURSOR_COLOR        the block cursor in the terminal — also sent over
-#                           SSH via OSC 12, so the cursor shows whichever
-#                           machine's colour you are logged into (falls back
-#                           to your local colour on a box without this repo)
-#   BLE_I3_BORDER_COLOR     every focused thing: the focused window's border
-#                           and title bar in i3, the current workspace and
-#                           BLE_BAR_TEXT on the top bar, the border and
-#                           picked row of rofi ($mod+space, power menu), GTK menu
-#                           hover, the notification frame;
-#                           in tmux, the current tab, the active pane border,
-#                           the picked row of prefix+s/w and copy mode, and the
-#                           session name while prefix is held; the text you
-#                           highlight with the mouse in Alacritty; and the
-#                           rest of "the important thing" everywhere: selected
-#                           text and the current match in vim and Firefox,
-#                           the selected tab in Firefox, GTK
-#                           selections, the hovered row and open tab in yazi,
-#                           fzf's picked row, lazygit's active panel border,
-#                           the played part of ncmpcpp's bar, Flameshot's
-#                           capture frame, a ring on the lock screen, the
-#                           login screen's password field
-#   BLE_I3_UNFOCUSED_COLOR  every other window's border and title bar in i3,
-#                           in the floating desktop — tiled, they stay grey;
-#                           rofi's prompt, the frame of low notifications;
-#                           in tmux, the session name (bottom left); and "the
-#                           less important thing" next to each one above: the
-#                           other search matches in vim and Firefox, a GTK row
-#                           under the mouse, yazi's parent/preview row, fzf's
-#                           matched letters and prompt, lazygit's border while
-#                           you search, the rest of ncmpcpp's bar, Flameshot's
-#                           picked tool
+#   BLE_PRIMARY_COLOR    the important thing, everywhere: the focused window's
+#                        border and title bar in i3, the current workspace and
+#                        BLE_BAR_TEXT on the top bar, the picked row of rofi,
+#                        GTK menu hover, the notification frame; in tmux, the
+#                        current tab, the active pane border, the picked row
+#                        of prefix+s/w and copy mode; selected text and the
+#                        current match in Alacritty, vim and Firefox; Vimium C's
+#                        link hints (f / F) and its find (/); GTK selections,
+#                        yazi's hovered row, fzf's picked row, lazygit's active
+#                        panel, ncmpcpp's bar, Flameshot's frame, the lock
+#                        screen ring, the login screen's password field; the
+#                        current folder in the prompt; the terminal cursor
+#                        (also sent over SSH via OSC 12, so the cursor shows
+#                        whichever machine you are logged into)
+#   BLE_SECONDARY_COLOR  the thing next to it: every other window's border and
+#                        title bar in i3 (floating desktop; tiled, they stay
+#                        grey), rofi's prompt, low notifications, tmux's
+#                        session name, the other search matches in vim and
+#                        Firefox, a GTK row under the mouse, yazi's parent row,
+#                        fzf's matched letters, lazygit's border while you
+#                        search, the rest of ncmpcpp's bar, Flameshot's picked
+#                        tool; `user@host` in the prompt
 #
-# A server rolls all five too: it has no i3, but it has tmux.
+# A server rolls both too: it has no i3, but it has tmux and a prompt.
 #
-# The two prompt colours must differ, and are rolled so they differ in HUE and
-# not merely in number — telling the machine from the path is the point of
-# having two. The two i3 colours follow the same rule, for the same reason:
-# the focused window has to stand out from the rest. The cursor has no such
-# rule: it lands on a surface of its own, so any colour in the palette will do.
-# Title text picks itself: white on a dark colour, near-black on a light one.
+# The two must differ, and are rolled so they differ in HUE and not merely in
+# number: the focused window has to stand out from the rest, and user@host from
+# the path. Text on them picks itself: white on a dark colour, near-black on a
+# light one.
+#
+# The five keys this file used to hold (BLE_PROMPT_COLOR_USER/PATH,
+# BLE_CURSOR_COLOR, BLE_I3_BORDER_COLOR, BLE_I3_UNFOCUSED_COLOR) are no longer
+# read: delete them and set the two above.
 
 
 # ── The title bars ───────────────────────────────────────────────────────────

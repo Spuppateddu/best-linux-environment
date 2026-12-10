@@ -42,9 +42,9 @@ Everything runs in Docker, so the machine is never touched. Run it on every chan
 Every PC has two colours, in `settings.local` (Warhammer 40k Space Marine chapter colours,
 one chapter per PC, e.g. Dark Angels on pallante):
 
-- **Primary** = `BLE_I3_BORDER_COLOR`, the focused i3 window. Use it for the important
+- **Primary** = `BLE_PRIMARY_COLOR` (the focused i3 window, the prompt path, the cursor). Use it for the important
   thing: focus, the text you select, the current match, the active tab or row.
-- **Secondary** = `BLE_I3_UNFOCUSED_COLOR`, the unfocused windows. Use it for the less
+- **Secondary** = `BLE_SECONDARY_COLOR` (the unfocused windows, `user@host`). Use it for the less
   important thing next to it: other matches, a hover, the rest of a bar.
 
 When I say "the primary colour", I mean this one, never a theme's own accent.

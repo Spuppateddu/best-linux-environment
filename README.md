@@ -71,7 +71,7 @@ of yes/no prompts you have to sit through. A run goes:
 3. **Install** — from here nothing stops to ask. The answers are already in hand,
    including the ones the config repos' own installers would have wanted.
 4. **Result** — what went in, what failed, what you ticked that still isn't
-   there, and your five colours, each with a swatch, so what was rolled is on
+   there, and your two colours, each with a swatch, so what was rolled is on
    screen and not only in a file.
 
 The shell comes first, because every list after it depends on the answer. It is
@@ -321,11 +321,8 @@ never the run.
 
 | Key | What it sets | Where it lands |
 | --- | --- | --- |
-| `BLE_PROMPT_COLOR_USER` | the colour of `user@host` in the prompt (0-255 or `#rrggbb`) | `~/.zsh/zsh-ble.local`, `~/.bash/bash-ble.local` |
-| `BLE_PROMPT_COLOR_PATH` | the colour of the current folder (0-255 or `#rrggbb`) | the same two files |
-| `BLE_CURSOR_COLOR` | the colour of the block cursor in the terminal (0-255 or `#rrggbb`) | `~/.alacritty/colors.local.toml` → `[colors.cursor]` |
-| `BLE_I3_BORDER_COLOR` | the colour of the focused window's border and title bar in i3 (0-255 or `#rrggbb`) | `~/.i3rc/06-colors.local` → `client.focused`; also the current workspace and your own text on the top bar, `~/.i3rc/eww/focus.local.scss` → `.ws.focused`, `.bartext`, the window counter's total, `.wincount .all`, all the text on the chip behind the counter and your text, `.chip.second .sep` (the chip itself takes `BLE_I3_UNFOCUSED_COLOR`), the volume bar's fill, `.volbar highlight` (striped past 100% and when muted), and the fill of the media progress bar under the title, `.pbar progress`; the border and picked row of rofi (`$mod+space`, power menu), `~/.i3rc/rofi/focus.local.rasi`; GTK menu hover, `~/.config/gtk-{3,4}.0/focus.local.css`; the notification frame, `~/.config/dunst/dunstrc.d/50-focus.local.conf`; and tmux's current tab, active pane border, list highlight (prefix+s/w, copy-mode) and session name while prefix is held, `~/.tmuxrc/colors.local.conf` → `window-status-current-format`, `pane-active-border-style`, `mode-style`, `status-left`; and the important thing in every other app — see [Two colours, two levels](#two-colours-two-levels) |
-| `BLE_I3_UNFOCUSED_COLOR` | the colour of every other window's border and title bar in i3 (0-255 or `#rrggbb`), floating desktop only | `~/.i3rc/06-colors.local` → `client.unfocused`, `client.focused_inactive`; also rofi's prompt, `~/.i3rc/rofi/focus.local.rasi`; the frame of low notifications, `~/.config/dunst/dunstrc.d/50-focus.local.conf`; tmux's session name, `~/.tmuxrc/colors.local.conf` → `status-left`; and the chip behind the bar's window counter and your text, `~/.i3rc/eww/focus.local.scss` → `.chip.first`, `.chip.second` (no neutral fallback: if the two colours don't read on each other, that's your pick); and the less important thing next to each one — see [Two colours, two levels](#two-colours-two-levels) |
+| `BLE_PRIMARY_COLOR` | the **primary** colour (0-255 or `#rrggbb`): the focused window's border and title bar in i3, the current folder in the prompt, the block cursor in the terminal | `~/.zsh/zsh-ble.local`, `~/.bash/bash-ble.local` (the path); `~/.alacritty/colors.local.toml` → `[colors.cursor]`; `~/.i3rc/06-colors.local` → `client.focused`; also the current workspace and your own text on the top bar, `~/.i3rc/eww/focus.local.scss` → `.ws.focused`, `.bartext`, the window counter's total, `.wincount .all`, all the text on the chip behind the counter and your text, `.chip.second .sep` (the chip itself takes `BLE_SECONDARY_COLOR`), the volume bar's fill, `.volbar highlight` (striped past 100% and when muted), and the fill of the media progress bar under the title, `.pbar progress`; the border and picked row of rofi (`$mod+space`, power menu), `~/.i3rc/rofi/focus.local.rasi`; GTK menu hover, `~/.config/gtk-{3,4}.0/focus.local.css`; the notification frame, `~/.config/dunst/dunstrc.d/50-focus.local.conf`; and tmux's current tab, active pane border, list highlight (prefix+s/w, copy-mode) and session name while prefix is held, `~/.tmuxrc/colors.local.conf` → `window-status-current-format`, `pane-active-border-style`, `mode-style`, `status-left`; and the important thing in every other app — see [Two colours, two levels](#two-colours-two-levels) |
+| `BLE_SECONDARY_COLOR` | the **secondary** colour (0-255 or `#rrggbb`): every other window's border and title bar in i3 (floating desktop only), `user@host` in the prompt | the same two shell files (`user@host`); `~/.i3rc/06-colors.local` → `client.unfocused`, `client.focused_inactive`; also rofi's prompt, `~/.i3rc/rofi/focus.local.rasi`; the frame of low notifications, `~/.config/dunst/dunstrc.d/50-focus.local.conf`; tmux's session name, `~/.tmuxrc/colors.local.conf` → `status-left`; and the chip behind the bar's window counter and your text, `~/.i3rc/eww/focus.local.scss` → `.chip.first`, `.chip.second` (no neutral fallback: if the two colours don't read on each other, that's your pick); and the less important thing next to each one — see [Two colours, two levels](#two-colours-two-levels) |
 | `BLE_I3_TITLEBAR` | `false` drops i3's title bar from every window, in both desktops, and keeps the border | `~/.i3rc/00-no-titlebar.local` → `border pixel` |
 | `BLE_FIREFOX_TITLEBAR` | `false` drops the title bar Firefox draws above its own tabs | `~/.firefox/user.settings.local.js` → `browser.tabs.inTitlebar` |
 | `BLE_I3_BAR` | which monitors get the top bar: `all` — one each — or `main`, the primary only with the other monitors' workspaces on it as cards | `~/.i3rc/eww/bar.local.conf` → `BAR_SCREENS` |
@@ -370,61 +367,59 @@ speed only when its value does.
 
 ### Your colours, rolled once
 
-Leave a colour key out and the first run **rolls it for you** and writes it back
-into `settings.local`, with the colour's name and its surface in a comment beside
-it:
+`settings.local` holds **two colours**, primary and secondary, and every surface
+takes one of them. Leave one out and the first run **rolls it for you** and
+writes it back into `settings.local`, with the colour's name and what it paints
+in a comment beside it:
 
 ```
 # Rolled by best-linux-environment on 2026-08-25, once. Delete a line below to get a
-# new colour for that one surface; edit it to keep the colour for good (0-255
-# or #rrggbb; the two prompt colours must differ, and so must the two i3 ones).
-BLE_PROMPT_COLOR_USER=141   # violet — user@host in the prompt
-BLE_PROMPT_COLOR_PATH=48    # spring green — the current folder in the prompt
-BLE_I3_BORDER_COLOR=79      # teal — the focused window in i3, the current workspace and tmux tab
-BLE_I3_UNFOCUSED_COLOR=172  # orange — the unfocused windows in i3, tmux's session name
-BLE_CURSOR_COLOR=214        # amber — the terminal cursor
+# new one; edit it to keep the colour for good (0-255
+# or #rrggbb; the two must differ).
+BLE_PRIMARY_COLOR=79      # teal — primary: the focused window, the selection and current match, the path in the prompt, the cursor
+BLE_SECONDARY_COLOR=172   # orange — secondary: the unfocused windows, the other matches, user@host in the prompt
 ```
+
+The five keys older versions used (`BLE_PROMPT_COLOR_USER`, `BLE_PROMPT_COLOR_PATH`,
+`BLE_CURSOR_COLOR`, `BLE_I3_BORDER_COLOR`, `BLE_I3_UNFOCUSED_COLOR`) are no longer
+read: a run warns about each such line and skips it. Delete them and set the two.
 
 Written back down, so each is rolled **once** and never again: a desktop that
 changed colour every time you installed something would be a bug, not a feature.
 Every PC ends up with its own set, which is the point — a glance at the prompt,
 the cursor or the window you are typing in tells you which machine you are on.
 
-Five surfaces, one palette of twenty xterm-256 colours across six families:
+Two keys, one palette of twenty xterm-256 colours across six families:
 
 | Key | What it paints | How you see it |
 | --- | --- | --- |
-| `BLE_PROMPT_COLOR_USER` | `user@host` in the prompt | zsh and bash alike |
-| `BLE_PROMPT_COLOR_PATH` | the current folder in the prompt | the same two |
-| `BLE_CURSOR_COLOR` | the block cursor in Alacritty | it survives `$mod+Shift+t` — see below |
-| `BLE_I3_BORDER_COLOR` | i3's focused window: border, title bar, split indicator; the current workspace on the top bar; tmux's current tab, active pane and list highlight | the **focused** class; the focused workspace tile; the current tab, the active pane border, the picked row of prefix+s/w, the bottom-left label while prefix is held |
-| `BLE_I3_UNFOCUSED_COLOR` | every other i3 window: border, title bar, split indicator; tmux's session name | the **unfocused** and **focused_inactive** classes, in a different hue from the focused one, so "which window has the keyboard" reads at a glance. Floating desktop only: in tiling mode `90-tiling-mode.local` greys them back, so only the focused window is coloured |
+| `BLE_PRIMARY_COLOR` | i3's focused window: border, title bar, split indicator; the current workspace on the top bar; tmux's current tab, active pane and list highlight; the current folder in the prompt; the block cursor in Alacritty; and the important thing in every other app | the **focused** class; the focused workspace tile; the current tab, the active pane border, the picked row of prefix+s/w, the bottom-left label while prefix is held; the cursor survives `$mod+Shift+t` — see below |
+| `BLE_SECONDARY_COLOR` | every other i3 window: border, title bar, split indicator; tmux's session name; `user@host` in the prompt; and the less important thing next to each one | the **unfocused** and **focused_inactive** classes, in a different hue from the focused one, so "which window has the keyboard" reads at a glance. Floating desktop only: in tiling mode `90-tiling-mode.local` greys them back, so only the focused window is coloured |
 
-The two prompt colours can never come out the same. They cannot even come out
-the same *hue*: the roll refuses a second colour whose nearest ANSI colour
-matches the first, so you never get two greens two shades apart. The two i3
-colours follow the same rule, for the same reason. The cursor has no such rule —
-it lands on a surface of its own, with nothing to be different from. Delete a
-line to roll that one again; set it by hand to keep it.
+The two can never come out the same. They cannot even come out the same *hue*:
+the roll refuses a second colour whose nearest ANSI colour matches the first, so
+you never get two greens two shades apart — the focused window has to stand out
+from the rest, and `user@host` from the path. Delete a line to roll that one
+again; set it by hand to keep it.
 
-A server rolls all five too. It has no i3, but the two i3 colours also paint
-tmux, and tmux runs on every machine.
+A server rolls both too. It has no i3, but the two colours also paint tmux and
+the prompt, and those run on every machine.
 
 **Any colour, not only the 256.** A colour you set by hand can be an xterm
-number (0-255) or an exact `#rrggbb`, such as `BLE_I3_BORDER_COLOR=#0f3d7c`.
+number (0-255) or an exact `#rrggbb`, such as `BLE_PRIMARY_COLOR=#0f3d7c`.
 i3, tmux, the Alacritty cursor and the cursor sent over SSH take the hex as it
 is. The prompt takes it exactly where the terminal says it can show 24-bit
 colour (`COLORTERM=truecolor`, which Alacritty sets); anywhere else — ssh does
 not pass `COLORTERM` on — it shows the nearest of the 256 colours, and on an
 8-colour terminal the nearest of those. A roll still picks from the twenty
-numbers, and the two pairs still must differ in hue: a hex is compared by its
+numbers, and the two still must differ in hue: a hex is compared by its
 nearest ANSI colour, the same way a number is.
 
 **Rolling them all again.** `./setup.sh` asks, once it has something to keep:
 *keep them* (the default) or *roll them all again*. The second answer deletes
 every colour line from `settings.local` — the ones you set by hand too — and the
-same run rolls five new ones and writes them back. Nothing else in the file is
-touched. Either way the run ends by listing all five, swatch and name, under
+same run rolls two new ones and writes them back. Nothing else in the file is
+touched. Either way the run ends by listing both, swatch and name, under
 **4/4 Result**.
 
 The title-bar text picks itself from the colour under it: white on a dark
@@ -455,9 +450,9 @@ to the nearest of the eight ANSI colours.
 
 ### Two colours, two levels
 
-The two i3 colours mean the same thing in every app: `BLE_I3_BORDER_COLOR`
+The two colours mean the same thing in every app: `BLE_PRIMARY_COLOR`
 (**primary**) marks the important thing — focus, the selection, the current
-match, the active row or tab; `BLE_I3_UNFOCUSED_COLOR` (**secondary**) marks
+match, the active row or tab; `BLE_SECONDARY_COLOR` (**secondary**) marks
 the less important thing beside it. Text on either picks itself: white on a
 dark colour, near-black on a light one.
 
@@ -465,6 +460,7 @@ dark colour, near-black on a light one.
 |---|---|---|---|
 | Vim | the selection, the current search match | the other matches | `~/.vim/focus.local.vim`, sourced by `colorscheme.vim` |
 | Firefox | selected text, the current find match | the other matches of Highlight All | `~/.firefox/user.settings.local.js` → `ui.highlight`, `ui.textSelectAttention*`, `ui.textHighlight*` (restart Firefox) |
+| Vimium C (Firefox, Chrome, Brave) | the link hints of `f` / `F`, the matches of its find (`/`) | — | `vimium-c-colors.local.css` in `~/.firefox`, `~/.chrome`, `~/.brave`; each browser's install writes it into Vimium C's own settings, the installed copy included, while the browser is closed |
 | GTK apps | selected rows and text, menu hover | a row under the mouse | `~/.config/gtk-{3,4}.0/focus.local.css` |
 | Yazi | the hovered row, the open tab | the hovered row of the parent and preview columns | a marked block at the end of `~/.config/yazi/theme.toml` (55-yazi keeps it) |
 | fzf | the picked row, the pointer | the matched letters, the prompt | `FZF_DEFAULT_OPTS` in the shell file |

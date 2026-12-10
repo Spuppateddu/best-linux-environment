@@ -20,7 +20,7 @@ run_settings() {
 
 @test "95-settings: the split indicator is the border colour, so no edge shows" {
     # 92 is a dark purple: white title text, but the indicator stays purple.
-    run_settings BLE_I3_BORDER_COLOR=92 BLE_I3_UNFOCUSED_COLOR=22
+    run_settings BLE_PRIMARY_COLOR=92 BLE_SECONDARY_COLOR=22
     [ "$status" -eq 0 ]
     grep -qx 'client.focused          #8700d7 #8700d7 #ffffff #8700d7 #8700d7' "$HOME/.i3rc/06-colors.local"
 }
@@ -28,7 +28,7 @@ run_settings() {
 @test "95-settings: tmux's list highlight takes i3's focused colour" {
     mkdir -p "$HOME/.tmuxrc"
     echo 'source-file -q "$HOME/.tmuxrc/colors.local.conf"' > "$HOME/.tmuxrc/config"
-    run_settings BLE_I3_BORDER_COLOR=92 BLE_I3_UNFOCUSED_COLOR=22
+    run_settings BLE_PRIMARY_COLOR=92 BLE_SECONDARY_COLOR=22
     [ "$status" -eq 0 ]
     grep -qx 'set -g mode-style "bg=#8700d7,fg=#ffffff"' "$HOME/.tmuxrc/colors.local.conf"
 }
@@ -36,7 +36,7 @@ run_settings() {
 @test "95-settings: tmux's current window and pane take i3's focused colour" {
     mkdir -p "$HOME/.tmuxrc"
     echo 'source-file -q "$HOME/.tmuxrc/colors.local.conf"' > "$HOME/.tmuxrc/config"
-    run_settings BLE_I3_BORDER_COLOR=92 BLE_I3_UNFOCUSED_COLOR=22
+    run_settings BLE_PRIMARY_COLOR=92 BLE_SECONDARY_COLOR=22
     [ "$status" -eq 0 ]
     grep -qx 'set -g window-status-current-format "#\[fg=#ffffff\]#\[bg=#8700d7\] #I#{?#{@name_hidden},, #W} "' \
         "$HOME/.tmuxrc/colors.local.conf"
@@ -46,19 +46,19 @@ run_settings() {
 @test "95-settings: tmux's session name takes i3's unfocused colour, the focused one under prefix" {
     mkdir -p "$HOME/.tmuxrc"
     echo 'source-file -q "$HOME/.tmuxrc/colors.local.conf"' > "$HOME/.tmuxrc/config"
-    run_settings BLE_I3_BORDER_COLOR=92 BLE_I3_UNFOCUSED_COLOR=22
+    run_settings BLE_PRIMARY_COLOR=92 BLE_SECONDARY_COLOR=22
     [ "$status" -eq 0 ]
     grep -qF 'status-left "#[bg=#005f00]#[fg=#ffffff]#{?client_prefix,#[bg=#8700d7]#[fg=#ffffff],} ' \
         "$HOME/.tmuxrc/colors.local.conf"
 }
 
-@test "95-settings: a server rolls the i3 colours too, so tmux is coloured" {
+@test "95-settings: a server rolls both colours too, so tmux is coloured" {
     mkdir -p "$HOME/.tmuxrc"
     echo 'source-file -q "$HOME/.tmuxrc/colors.local.conf"' > "$HOME/.tmuxrc/config"
-    BLE_PROFILE=server run_settings BLE_PROMPT_COLOR_USER=39
+    BLE_PROFILE=server run_settings BLE_EDITOR=vim
     [ "$status" -eq 0 ]
-    grep -q '^BLE_I3_BORDER_COLOR=' "$BATS_TEST_TMPDIR/settings.local"
-    grep -q '^BLE_I3_UNFOCUSED_COLOR=' "$BATS_TEST_TMPDIR/settings.local"
+    grep -q '^BLE_PRIMARY_COLOR=' "$BATS_TEST_TMPDIR/settings.local"
+    grep -q '^BLE_SECONDARY_COLOR=' "$BATS_TEST_TMPDIR/settings.local"
     grep -q '^set -g mode-style "bg=#' "$HOME/.tmuxrc/colors.local.conf"
     grep -qF '#{?client_prefix,#[bg=#' "$HOME/.tmuxrc/colors.local.conf"
 }
@@ -66,18 +66,18 @@ run_settings() {
 @test "95-settings: a #rrggbb colour lands as is in i3 and tmux" {
     mkdir -p "$HOME/.tmuxrc"
     echo 'source-file -q "$HOME/.tmuxrc/colors.local.conf"' > "$HOME/.tmuxrc/config"
-    run_settings BLE_I3_BORDER_COLOR=#0F3D7C BLE_I3_UNFOCUSED_COLOR=178
+    run_settings BLE_PRIMARY_COLOR=#0F3D7C BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     grep -qx 'client.focused          #0f3d7c #0f3d7c #ffffff #0f3d7c #0f3d7c' "$HOME/.i3rc/06-colors.local"
     grep -qx 'set -g mode-style "bg=#0f3d7c,fg=#ffffff"' "$HOME/.tmuxrc/colors.local.conf"
     # Set by hand, so nothing is rolled over it.
-    [ "$(grep -c '^BLE_I3_BORDER_COLOR=' "$BATS_TEST_TMPDIR/settings.local")" -eq 1 ]
+    [ "$(grep -c '^BLE_PRIMARY_COLOR=' "$BATS_TEST_TMPDIR/settings.local")" -eq 1 ]
 }
 
 @test "95-settings: a #rrggbb cursor lands as is, with readable text on it" {
     mkdir -p "$HOME/.alacritty"
     printf 'import = ["~/.alacritty/colors.local.toml"]\n' > "$HOME/.alacritty/alacritty.toml"
-    run_settings BLE_CURSOR_COLOR=#0f3d7c
+    run_settings BLE_PRIMARY_COLOR=#0f3d7c BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     grep -qx "cursor = '0x0f3d7c'" "$HOME/.alacritty/colors.local.toml"
     grep -qx "text = '0xffffff'" "$HOME/.alacritty/colors.local.toml"
@@ -86,7 +86,7 @@ run_settings() {
 @test "95-settings: the terminal selection takes i3's focused colour" {
     mkdir -p "$HOME/.alacritty"
     printf 'import = ["~/.alacritty/colors.local.toml"]\n' > "$HOME/.alacritty/alacritty.toml"
-    run_settings BLE_I3_BORDER_COLOR=#0f3d7c BLE_CURSOR_COLOR=#fdb825
+    run_settings BLE_PRIMARY_COLOR=#0f3d7c BLE_SECONDARY_COLOR=#fdb825
     [ "$status" -eq 0 ]
     f="$HOME/.alacritty/colors.local.toml"
     grep -qx '\[colors.selection\]' "$f"
@@ -98,7 +98,7 @@ run_settings() {
     mkdir -p "$HOME/.local/bin" "$HOME/.claude"
     printf '#!/bin/sh\n' > "$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"
     printf '{\n  "theme": "auto",\n  "hooks": {}\n}\n' > "$HOME/.claude/settings.json"
-    run_settings BLE_I3_BORDER_COLOR=#00401a BLE_I3_UNFOCUSED_COLOR=#d8cfa8
+    run_settings BLE_PRIMARY_COLOR=#00401a BLE_SECONDARY_COLOR=#d8cfa8
     [ "$status" -eq 0 ] || { echo "$output"; false; }
     [ "$(jq -r '.overrides.selectionBg' "$HOME/.claude/themes/ble-focus.json")" = "#00401a" ]
     [ "$(jq -r .base "$HOME/.claude/themes/ble-focus.json")" = dark ]
@@ -109,7 +109,7 @@ run_settings() {
 @test "95-settings: a light focused colour is darkened for Claude's selection, so its light text reads" {
     mkdir -p "$HOME/.local/bin" "$HOME/.claude"
     printf '#!/bin/sh\n' > "$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"
-    run_settings BLE_I3_BORDER_COLOR=#fdb825 BLE_I3_UNFOCUSED_COLOR=#9a1115
+    run_settings BLE_PRIMARY_COLOR=#fdb825 BLE_SECONDARY_COLOR=#9a1115
     [ "$status" -eq 0 ] || { echo "$output"; false; }
     [ "$(jq -r '.overrides.selectionBg' "$HOME/.claude/themes/ble-focus.json")" = "#8b6514" ]
 }
@@ -118,21 +118,22 @@ run_settings() {
     mkdir -p "$HOME/.local/bin" "$HOME/.claude"
     printf '#!/bin/sh\n' > "$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"
     echo '{"theme": "light"}' > "$HOME/.claude/settings.json"
-    run_settings BLE_I3_BORDER_COLOR=#00401a BLE_I3_UNFOCUSED_COLOR=#d8cfa8
+    run_settings BLE_PRIMARY_COLOR=#00401a BLE_SECONDARY_COLOR=#d8cfa8
     [ "$status" -eq 0 ]
     [ "$(jq -r .theme "$HOME/.claude/settings.json")" = light ]
     [ -f "$HOME/.claude/themes/ble-focus.json" ]
 }
 
 @test "95-settings: no Claude Code, no Claude theme" {
-    run_settings BLE_I3_BORDER_COLOR=#00401a BLE_I3_UNFOCUSED_COLOR=#d8cfa8
+    run_settings BLE_PRIMARY_COLOR=#00401a BLE_SECONDARY_COLOR=#d8cfa8
     [ "$status" -eq 0 ]
     [ ! -e "$HOME/.claude/themes/ble-focus.json" ]
 }
 
 @test "95-settings: a #rrggbb prompt is exact on truecolor, the nearest 256 elsewhere" {
     mkdir -p "$HOME/.bash" "$HOME/.zsh"; touch "$HOME/.bash/bashrc" "$HOME/.zsh/zshrc"
-    run_settings BLE_PROMPT_COLOR_USER=#0f3d7c BLE_PROMPT_COLOR_PATH=178
+    # user@host takes the secondary colour, the path the primary one.
+    run_settings BLE_SECONDARY_COLOR=#0f3d7c BLE_PRIMARY_COLOR=178
     [ "$status" -eq 0 ]
     b="$HOME/.bash/bash-ble.local"; z="$HOME/.zsh/zsh-ble.local"
     grep -qF '\033[1;38;2;15;61;124m\]\u@\h' "$b"
@@ -144,18 +145,39 @@ run_settings() {
 }
 
 @test "95-settings: a colour that is neither 0-255 nor #rrggbb is warned about and rolled" {
-    run_settings BLE_CURSOR_COLOR=#12345
+    run_settings BLE_PRIMARY_COLOR=#12345
     [ "$status" -eq 0 ]
     [[ "$output" == *"not a number 0-255 or a #rrggbb colour"* ]]
-    grep -q '^BLE_CURSOR_COLOR=[0-9]' "$BATS_TEST_TMPDIR/settings.local"
+    grep -q '^BLE_PRIMARY_COLOR=[0-9]' "$BATS_TEST_TMPDIR/settings.local"
 }
 
 @test "95-settings: a number and the hex it paints count as the same colour" {
-    # 24 paints #005f87: the two prompt colours would be one.
-    run_settings BLE_PROMPT_COLOR_USER=24 BLE_PROMPT_COLOR_PATH=#005f87
+    # 24 paints #005f87: the two colours would be one.
+    run_settings BLE_PRIMARY_COLOR=24 BLE_SECONDARY_COLOR=#005f87
     [ "$status" -eq 0 ]
     [[ "$output" == *"they must differ"* ]]
-    [ "$(grep '^BLE_PROMPT_COLOR_PATH=' "$BATS_TEST_TMPDIR/settings.local" | tail -1)" != 'BLE_PROMPT_COLOR_PATH=#005f87' ]
+    [ "$(grep '^BLE_SECONDARY_COLOR=' "$BATS_TEST_TMPDIR/settings.local" | tail -1)" != 'BLE_SECONDARY_COLOR=#005f87' ]
+}
+
+@test "95-settings: an old colour key is warned about, skipped, and the two new ones rolled" {
+    mkdir -p "$HOME/.alacritty"
+    printf 'import = ["~/.alacritty/colors.local.toml"]\n' > "$HOME/.alacritty/alacritty.toml"
+    run_settings BLE_I3_BORDER_COLOR=#0f3d7c BLE_CURSOR_COLOR=#0f3d7c
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"'BLE_I3_BORDER_COLOR' is no longer read"* ]]
+    [[ "$output" == *"'BLE_CURSOR_COLOR' is no longer read"* ]]
+    grep -q '^BLE_PRIMARY_COLOR=[0-9]' "$BATS_TEST_TMPDIR/settings.local"
+    grep -q '^BLE_SECONDARY_COLOR=[0-9]' "$BATS_TEST_TMPDIR/settings.local"
+    ! grep -q "0x0f3d7c" "$HOME/.alacritty/colors.local.toml"
+}
+
+@test "95-settings: the prompt path and the cursor take the primary colour, user@host the secondary" {
+    mkdir -p "$HOME/.bash" "$HOME/.zsh" "$HOME/.alacritty"; touch "$HOME/.bash/bashrc" "$HOME/.zsh/zshrc"
+    printf 'import = ["~/.alacritty/colors.local.toml"]\n' > "$HOME/.alacritty/alacritty.toml"
+    run_settings BLE_PRIMARY_COLOR=#fdb825 BLE_SECONDARY_COLOR=#9a1115
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    grep -qF "uc='#9a1115'; pc='#fdb825'" "$HOME/.zsh/zsh-ble.local"
+    grep -qx "cursor = '0xfdb825'" "$HOME/.alacritty/colors.local.toml"
 }
 
 # fake_desktop_mode [BODY]  — a desktop_mode.sh whose flag is the 90- file, as
@@ -396,7 +418,7 @@ bar_text_repo() {
 
 @test "95-settings: the bar's current workspace takes i3's focused colour" {
     eww_repo
-    run_settings 'BLE_I3_BORDER_COLOR=#0F3D7C' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0F3D7C' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     grep -qx '.ws.focused { background: #0f3d7c; color: #ffffff; }' "$HOME/.i3rc/eww/focus.local.scss"
     grep -qx '.bartext { color: #0f3d7c; }' "$HOME/.i3rc/eww/focus.local.scss"
@@ -406,7 +428,7 @@ bar_text_repo() {
 # its text the focused one, even when they read poorly on each other.
 @test "95-settings: the bar's chip takes the unfocused colour, all its text the focused one" {
     eww_repo
-    run_settings 'BLE_I3_BORDER_COLOR=#0D407F' 'BLE_I3_UNFOCUSED_COLOR=#C39E45'
+    run_settings 'BLE_PRIMARY_COLOR=#0D407F' 'BLE_SECONDARY_COLOR=#C39E45'
     [ "$status" -eq 0 ]
     grep -qx '.chip.first { background: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
     grep -qx '.chip.second { background: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
@@ -418,14 +440,14 @@ bar_text_repo() {
 
 @test "95-settings: the bar's volume fill takes the focused colour" {
     eww_repo
-    run_settings 'BLE_I3_BORDER_COLOR=#0F3D7C'
+    run_settings 'BLE_PRIMARY_COLOR=#0F3D7C'
     [ "$status" -eq 0 ]
     grep -qx '.volbar highlight { background-color: #0f3d7c; }' "$HOME/.i3rc/eww/focus.local.scss"
 }
 
 @test "95-settings: the media progress bar takes the focused colour" {
     eww_repo
-    run_settings 'BLE_I3_BORDER_COLOR=#0F3D7C'
+    run_settings 'BLE_PRIMARY_COLOR=#0F3D7C'
     [ "$status" -eq 0 ]
     grep -qx '.pbar progress { background-color: #0f3d7c; }' "$HOME/.i3rc/eww/focus.local.scss"
 }
@@ -434,11 +456,11 @@ bar_text_repo() {
     eww_repo
     export DISPLAY=:0
     fake_cmd eww 'echo "eww $*" >> "$FAKE_LOG"'
-    run_settings BLE_I3_BORDER_COLOR=92 BLE_I3_UNFOCUSED_COLOR=22
+    run_settings BLE_PRIMARY_COLOR=92 BLE_SECONDARY_COLOR=22
     [ "$status" -eq 0 ]
     grep -qx "eww -c $HOME/.i3rc/eww reload" "$FAKE_LOG"
     : > "$FAKE_LOG"
-    run_settings BLE_I3_BORDER_COLOR=92 BLE_I3_UNFOCUSED_COLOR=22
+    run_settings BLE_PRIMARY_COLOR=92 BLE_SECONDARY_COLOR=22
     [ "$status" -eq 0 ]
     ! grep -q '^eww' "$FAKE_LOG"
 }
@@ -446,7 +468,7 @@ bar_text_repo() {
 @test "95-settings: an i3 repo with no focus.local.scss import gets no file, only a warning" {
     mkdir -p "$HOME/.i3rc/eww"
     printf '@import "color.local.scss";\n' > "$HOME/.i3rc/eww/eww.scss"
-    run_settings BLE_I3_BORDER_COLOR=92 BLE_I3_UNFOCUSED_COLOR=22
+    run_settings BLE_PRIMARY_COLOR=92 BLE_SECONDARY_COLOR=22
     [ "$status" -eq 0 ]
     [[ "$output" == *"does not load focus.local.scss"* ]]
     [ ! -e "$HOME/.i3rc/eww/focus.local.scss" ]
@@ -455,7 +477,7 @@ bar_text_repo() {
 @test "95-settings: rofi takes the focused colour for the picked row and the unfocused one for the prompt" {
     mkdir -p "$HOME/.i3rc/rofi"
     echo '@import "~/.i3rc/rofi/focus.local.rasi"' > "$HOME/.i3rc/rofi/launcher.rasi"
-    run_settings 'BLE_I3_BORDER_COLOR=#0F3D7C' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0F3D7C' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     grep -qx '\* { accent: #0f3d7c; on-accent: #ffffff; second: #d7af00; on-second: #1d2021; }' \
         "$HOME/.i3rc/rofi/focus.local.rasi"
@@ -465,7 +487,7 @@ bar_text_repo() {
     mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"
     echo '@import url("focus.local.css");' > "$HOME/.config/gtk-3.0/gtk.css"
     echo '@import url("size.local.css");' > "$HOME/.config/gtk-4.0/gtk.css"
-    run_settings 'BLE_I3_BORDER_COLOR=#0F3D7C' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0F3D7C' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     grep -qx '@define-color cat_accent    #0f3d7c;' "$HOME/.config/gtk-3.0/focus.local.css"
     [[ "$output" == *"gtk-4.0/gtk.css does not load focus.local.css"* ]]
@@ -476,14 +498,14 @@ bar_text_repo() {
     mkdir -p "$HOME/.config/dunst"; : > "$HOME/.config/dunst/dunstrc"
     fake_cmd pgrep 'exit 0'
     fake_cmd dunstctl 'echo "dunstctl $*" >> "$FAKE_LOG"'
-    run_settings BLE_I3_BORDER_COLOR=92 BLE_I3_UNFOCUSED_COLOR=22
+    run_settings BLE_PRIMARY_COLOR=92 BLE_SECONDARY_COLOR=22
     [ "$status" -eq 0 ]
     f="$HOME/.config/dunst/dunstrc.d/50-focus.local.conf"
     [ "$(grep -c 'frame_color = "#8700d7"' "$f")" -eq 2 ]
     grep -q 'frame_color = "#005f00"' "$f"
     grep -qx 'dunstctl reload' "$FAKE_LOG"
     : > "$FAKE_LOG"
-    run_settings BLE_I3_BORDER_COLOR=92 BLE_I3_UNFOCUSED_COLOR=22
+    run_settings BLE_PRIMARY_COLOR=92 BLE_SECONDARY_COLOR=22
     [ "$status" -eq 0 ]
     ! grep -q '^dunstctl' "$FAKE_LOG"
 }
@@ -596,7 +618,7 @@ fake_xinput() {
 @test "95-settings: vim's selection and current match are focused, other matches unfocused" {
     mkdir -p "$HOME/.vim/config_files"
     echo 'autocmd ColorScheme * silent! source ~/.vim/focus.local.vim' > "$HOME/.vim/config_files/colorscheme.vim"
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     f="$HOME/.vim/focus.local.vim"
     grep -qx 'highlight Visual    guibg=#0f3d7c guifg=#ffffff gui=NONE ctermbg=24 ctermfg=231 cterm=NONE' "$f"
@@ -607,7 +629,7 @@ fake_xinput() {
 @test "95-settings: no vim colour file while colorscheme.vim does not source it" {
     mkdir -p "$HOME/.vim/config_files"
     echo '" nothing' > "$HOME/.vim/config_files/colorscheme.vim"
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     [ ! -e "$HOME/.vim/focus.local.vim" ]
     [[ "$output" == *"does not load focus.local.vim"* ]]
@@ -616,12 +638,14 @@ fake_xinput() {
 @test "95-settings: Firefox selects in the focused colour, highlights all in the unfocused one" {
     mkdir -p "$HOME/.firefox"
     echo 'cat user.settings.local.js' > "$HOME/.firefox/install.sh"
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178 BLE_FIREFOX_TITLEBAR=false
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178 BLE_FIREFOX_TITLEBAR=false
     [ "$status" -eq 0 ]
     f="$HOME/.firefox/user.settings.local.js"
     grep -qx 'user_pref("browser.tabs.inTitlebar", 1);' "$f"
     grep -qx 'user_pref("ui.highlight", "#0f3d7c");' "$f"
     grep -qx 'user_pref("ui.highlighttext", "#ffffff");' "$f"
+    # The current match one step off the selection, or Firefox inverts it.
+    grep -qx 'user_pref("ui.textSelectAttentionBackground", "#0f3d7b");' "$f"
     grep -qx 'user_pref("ui.textHighlightBackground", "#d7af00");' "$f"
 }
 
@@ -629,11 +653,11 @@ fake_xinput() {
     mkdir -p "$HOME/.firefox/chrome"
     echo 'cat user.settings.local.js' > "$HOME/.firefox/install.sh"
     echo '@import url("userChrome.settings.local.css");' > "$HOME/.firefox/chrome/userChrome.css"
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     f="$HOME/.firefox/chrome/userChrome.settings.local.css"
     grep -qx ':root { --ble-focus-color: #0f3d7c; --ble-focus-text: #ffffff; }' "$f"
-    run_settings 'BLE_I3_BORDER_COLOR=#fdb825' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#fdb825' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     grep -qx ':root { --ble-focus-color: #fdb825; --ble-focus-text: #1d2021; }' "$f"
 }
@@ -642,7 +666,7 @@ fake_xinput() {
     mkdir -p "$HOME/.firefox/chrome"
     echo 'cat user.settings.local.js' > "$HOME/.firefox/install.sh"
     echo ':root{}' > "$HOME/.firefox/chrome/userChrome.css"
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     [ ! -e "$HOME/.firefox/chrome/userChrome.settings.local.css" ]
     [[ "$output" == *"does not load userChrome.settings.local.css"* ]]
@@ -651,7 +675,7 @@ fake_xinput() {
 @test "95-settings: GTK selections focused, a hovered row faintly unfocused" {
     mkdir -p "$HOME/.config/gtk-4.0"
     echo '@import url("focus.local.css");' > "$HOME/.config/gtk-4.0/gtk.css"
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     f="$HOME/.config/gtk-4.0/focus.local.css"
     grep -qx '@define-color theme_selected_bg_color #0f3d7c;' "$f"
@@ -662,17 +686,17 @@ fake_xinput() {
 @test "95-settings: yazi's block is added once, replaced on a change, and the rest kept" {
     mkdir -p "$HOME/.config/yazi"
     printf '[flavor]\ndark = "gruvbox-dark"\n' > "$HOME/.config/yazi/theme.toml"
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     f="$HOME/.config/yazi/theme.toml"
     grep -qx 'current = { fg = "#ffffff", bg = "#0f3d7c" }' "$f"
     grep -qx 'parent  = { fg = "#1d2021", bg = "#d7af00" }' "$f"
     grep -qx 'dark = "gruvbox-dark"' "$f"
-    run_settings 'BLE_I3_BORDER_COLOR=#7c0f3d' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#7c0f3d' BLE_SECONDARY_COLOR=178
     [ "$(grep -c '^\[indicator\]' "$f")" -eq 1 ]
     grep -q 'bg = "#7c0f3d"' "$f"
     ! grep -q '0f3d7c' "$f"
-    run_settings 'BLE_I3_BORDER_COLOR=#7c0f3d' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#7c0f3d' BLE_SECONDARY_COLOR=178
     [[ "$output" == *"colours already current"* ]]
 }
 
@@ -696,7 +720,7 @@ TOML
 @test "95-settings: fzf and lazygit get the colours from the shell file" {
     mkdir -p "$HOME/.bash"; touch "$HOME/.bash/bashrc"
     fake_cmd lazygit 'true'
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     gen="$HOME/.bash/bash-ble.local"
     grep -qF 'export FZF_DEFAULT_OPTS="--color=bg+:#0f3d7c,fg+:#ffffff,hl+:#ffffff,pointer:#0f3d7c,marker:#d7af00,hl:#d7af00,prompt:#d7af00,info:#d7af00"' "$gen"
@@ -711,10 +735,10 @@ TOML
     fake_cmd ncmpcpp 'true'
     mkdir -p "$HOME/.config/ncmpcpp"
     echo 'progressbar_color = "240"' > "$HOME/.config/ncmpcpp/config"
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ ! -e "$HOME/.ncmpcpp/config" ]
     echo '# best-linux-environment writes them' > "$HOME/.config/ncmpcpp/config"
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     # ncmpcpp counts colours from 1 (1 is the terminal's colour 0), so each is the 256-colour index + 1.
     grep -qx 'progressbar_elapsed_color = "25"' "$HOME/.ncmpcpp/config"
@@ -725,22 +749,47 @@ TOML
     fake_cmd flameshot 'true'
     mkdir -p "$HOME/.config/flameshot"
     printf '[General]\nsavePath=/tmp/x\nuiColor=#740096\n' > "$HOME/.config/flameshot/flameshot.ini"
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     f="$HOME/.config/flameshot/flameshot.ini"
     grep -qx 'savePath=/tmp/x' "$f"
     grep -qx 'uiColor=#0f3d7c' "$f"
     grep -qx 'contrastUiColor=#d7af00' "$f"
     [ "$(grep -c '^uiColor=' "$f")" -eq 1 ]
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [[ "$output" == *"Flameshot colours already current"* ]]
 }
 
 @test "95-settings: the lock screen gets the focused colour, a server does not" {
-    run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     [ "$(cat "$HOME/.config/b-lock/focus.local")" = "0f3d7c" ]
     rm -rf "$HOME/.config/b-lock"
-    BLE_PROFILE=server run_settings 'BLE_I3_BORDER_COLOR=#0f3d7c' BLE_I3_UNFOCUSED_COLOR=178
+    BLE_PROFILE=server run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ ! -e "$HOME/.config/b-lock/focus.local" ]
+}
+
+@test "95-settings: Vimium C's hints and find take the primary colour, in every browser repo that reads the file" {
+    mkdir -p "$HOME/.firefox" "$HOME/.brave"
+    echo 'cat user.settings.local.js vimium-c-colors.local.css' > "$HOME/.firefox/install.sh"
+    echo 'node sync "$REPO/vimium-c-colors.local.css"' > "$HOME/.brave/launch.sh"
+    run_settings 'BLE_PRIMARY_COLOR=#fdb825' 'BLE_SECONDARY_COLOR=#9a1115'
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    for f in "$HOME/.firefox/vimium-c-colors.local.css" "$HOME/.brave/vimium-c-colors.local.css"; do
+        grep -qF '.LH, .D>.LH, .HM>.LH { background: #fdb825 !important; border-color: #fdb825 !important; color: #1d2021 !important; }' "$f"
+        # The section marker Vimium C splits its CSS on, alone at the start of a line.
+        grep -qx '/\* #find:selection \*/' "$f"
+        grep -qF '::selection { background: #fdb825 !important; color: #1d2021 !important; }' "$f"
+        # Firefox stores a non-Latin-1 string differently: keep the file ASCII.
+        ! LC_ALL=C grep -q '[^ -~]' "$f"
+    done
+}
+
+@test "95-settings: a browser repo whose installer does not read Vimium C's colours gets no file, only a warning" {
+    mkdir -p "$HOME/.chrome"
+    echo 'node sync' > "$HOME/.chrome/launch.sh"
+    run_settings 'BLE_PRIMARY_COLOR=#fdb825' 'BLE_SECONDARY_COLOR=#9a1115'
+    [ "$status" -eq 0 ]
+    [ ! -e "$HOME/.chrome/vimium-c-colors.local.css" ]
+    [[ "$output" == *"does not load vimium-c-colors.local.css"* ]]
 }
