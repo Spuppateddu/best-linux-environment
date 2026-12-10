@@ -946,8 +946,9 @@ EOF
         CHANGED_DUNST="$GEN_CHANGED"
     fi
 
-    # The desktop mode. desktop_mode.sh owns it, 90-tiling-mode.local is its flag;
-    # unset leaves $mod+Control+space alone in charge.
+    # The desktop mode. desktop_mode.sh owns it; 90-tiling-mode.local and
+    # 85-layer-mode.local are its flags. Unset leaves $mod+Control+space and
+    # $mod+y alone in charge.
     DESKTOP_MODE="$I3/scripts/desktop_mode.sh"
     if [[ -z "$BLE_I3_DESKTOP" ]]; then
         :

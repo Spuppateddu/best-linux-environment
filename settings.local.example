@@ -116,8 +116,11 @@ BLE_BAR_TEXT=
 #
 #   floating  every window floats, overlaps, and has a title bar to grab.
 #   tiling    plain tiling i3: every window takes a share of the screen.
+#   layers    one workspace per monitor, windows in layers 1-9 ($mod+n shows a
+#             layer, $mod+Shift+n sends the window there). Every layer stays in
+#             sight, only the active one takes clicks. $mod+y toggles it.
 #
-# $mod+Control+space still swaps the two for now; the next apply undoes that.
+# $mod+Control+space and $mod+y still switch for now; the next apply undoes that.
 # Comment the line out and the key alone decides, with nothing put back.
 BLE_I3_DESKTOP=floating
 

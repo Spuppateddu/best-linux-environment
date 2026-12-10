@@ -189,7 +189,8 @@ settings_validate() {
         case "${BLE_I3_DESKTOP,,}" in
             floating|float)       BLE_I3_DESKTOP=floating ;;
             tiling|tile|tiled)    BLE_I3_DESKTOP=tiling ;;
-            *)  warn "settings.local: 'BLE_I3_DESKTOP=$BLE_I3_DESKTOP' is not floating or tiling — ignoring it."
+            layers|layer)         BLE_I3_DESKTOP=layers ;;
+            *)  warn "settings.local: 'BLE_I3_DESKTOP=$BLE_I3_DESKTOP' is not floating, tiling or layers — ignoring it."
                 BLE_I3_DESKTOP="" ;;
         esac
     fi

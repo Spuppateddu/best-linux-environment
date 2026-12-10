@@ -240,9 +240,12 @@ gets the same look with nothing third-party in the shell.
 i3 runs here as a normal desktop, not as a tiling WM: **every window floats** by
 default, with a title bar you can grab. `configuration-i3` keeps the other mode
 one keybinding away — `$mod+Control+space` tiles the whole desktop, and back.
+A third one, `$mod+y`, is the **layer desktop**: one workspace per monitor, and
+windows in layers 1-9 instead (`$mod+n` shows a layer, `$mod+Shift+n` sends the
+window there). Every layer stays in sight, only the active one takes clicks.
 
-Which one is home is `BLE_I3_DESKTOP=floating|tiling` in `settings.local`. The
-keybinding swaps it for now; `b-apply` (or the next `setup.sh` or boot) puts
+Which one is home is `BLE_I3_DESKTOP=floating|tiling|layers` in `settings.local`.
+The keybindings switch it for now; `b-apply` (or the next `setup.sh` or boot) puts
 the mode from `settings.local` back. Comment the key out and only the
 keybinding decides.
 
@@ -328,7 +331,7 @@ never the run.
 | `BLE_I3_BAR` | which monitors get the top bar: `all` — one each — or `main`, the primary only with the other monitors' workspaces on it as cards | `~/.i3rc/eww/bar.local.conf` → `BAR_SCREENS` |
 | `BLE_BAR_TEXT` | a text of your own on the top bar, right after the last workspace number; empty shows nothing | `~/.i3rc/eww/bar-text.local` |
 | `BLE_BAR_COLOR` | the top bar's colour: `wallpaper` — the wallpaper's own colour just under the bar, again on every new wallpaper — or a fixed `#rrggbb` | `~/.i3rc/eww/color.local.scss`, written by `b-wallpaper bar` |
-| `BLE_I3_DESKTOP` | the i3 desktop each apply puts back: `floating` or `tiling` (`$mod+Control+space` still swaps it until then) | `~/.i3rc/scripts/desktop_mode.sh` → `90-tiling-mode.local` |
+| `BLE_I3_DESKTOP` | the i3 desktop each apply puts back: `floating`, `tiling` or `layers` (`$mod+Control+space` and `$mod+y` still switch it until then) | `~/.i3rc/scripts/desktop_mode.sh` → `90-tiling-mode.local` / `85-layer-mode.local` |
 | `BLE_TERMINAL_OPACITY` | how see-through Alacritty is, `0` to `1` (`1` is solid); wins over the theme's opacity | `~/.alacritty/opacity.local.toml` |
 | `BLE_TRACKPAD_SPEED` | how fast the pointer moves on every trackpad and touchpad, `-1` to `1` (`0` is libinput's default); live at once, and kept for the next login | `/etc/X11/xorg.conf.d/60-ble-trackpad-speed.conf` → `AccelSpeed`, plus `xinput` for the touchpads already plugged in |
 | `BLE_IDLE_POWEROFF` | `false` stops and disables the [idle poweroff](#-idle-poweroff) timer; `true` (the default) turns it back on | `idle-poweroff.timer`, via `basic/25-idle-poweroff.sh` |

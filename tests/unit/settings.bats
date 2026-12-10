@@ -180,16 +180,17 @@ run_settings() {
     grep -qx "cursor = '0xfdb825'" "$HOME/.alacritty/colors.local.toml"
 }
 
-# fake_desktop_mode [BODY]  — a desktop_mode.sh whose flag is the 90- file, as
-# the real one; BODY replaces how it switches.
+# fake_desktop_mode [BODY]  — a desktop_mode.sh whose flags are the 90- file
+# (tiling) and the 85- file (layers), as the real one; BODY replaces how it switches.
 fake_desktop_mode() {
-    local body='[ "$1" = tiling ] && touch "$F" || rm -f "$F"'
+    local body='rm -f "$F" "$L"; case "$1" in tiling) touch "$F" ;; layers) touch "$L" ;; esac'
     mkdir -p "$HOME/.i3rc/scripts"
     cat > "$HOME/.i3rc/scripts/desktop_mode.sh" <<EOS
 #!/usr/bin/env bash
 F="\$HOME/.i3rc/90-tiling-mode.local"
+L="\$HOME/.i3rc/85-layer-mode.local"
 case "\$1" in
-    status) [ -e "\$F" ] && echo tiling || echo floating; exit 0 ;;
+    status) if [ -e "\$L" ]; then echo layers; elif [ -e "\$F" ]; then echo tiling; else echo floating; fi; exit 0 ;;
 esac
 echo "desktop_mode \$1" >> "$FAKE_LOG"
 ${1:-$body}
@@ -203,6 +204,24 @@ EOS
     [ "$status" -eq 0 ]
     grep -qx 'desktop_mode tiling' "$FAKE_LOG"
     [ -e "$HOME/.i3rc/90-tiling-mode.local" ]
+}
+
+@test "95-settings: BLE_I3_DESKTOP=layers switches to the layer desktop" {
+    fake_desktop_mode
+    run_settings BLE_I3_DESKTOP=Layer
+    [ "$status" -eq 0 ]
+    grep -qx 'desktop_mode layers' "$FAKE_LOG"
+    [ -e "$HOME/.i3rc/85-layer-mode.local" ]
+    [[ "$output" == *"i3 desktop: layers."* ]]
+}
+
+@test "95-settings: BLE_I3_DESKTOP=floating leaves the layer desktop" {
+    fake_desktop_mode
+    touch "$HOME/.i3rc/85-layer-mode.local"
+    run_settings BLE_I3_DESKTOP=floating
+    [ "$status" -eq 0 ]
+    grep -qx 'desktop_mode floating' "$FAKE_LOG"
+    [ ! -e "$HOME/.i3rc/85-layer-mode.local" ]
 }
 
 @test "95-settings: BLE_I3_DESKTOP already in place switches nothing" {
@@ -226,7 +245,7 @@ EOS
     fake_desktop_mode
     run_settings BLE_I3_DESKTOP=stacked
     [ "$status" -eq 0 ]
-    [[ "$output" == *"not floating or tiling"* ]]
+    [[ "$output" == *"not floating, tiling or layers"* ]]
     ! grep -q 'desktop_mode' "$FAKE_LOG"
 }
 
