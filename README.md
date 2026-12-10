@@ -774,12 +774,20 @@ repos install into it, and fonts before the tools that render them. Items marked
    isn't there. Nothing here is ever rewritten, not even by the reset, so this
    module is safe to run on a machine you have configured by hand — see
    [baseline config](#baseline-config-05-defaults) for the list and the reasoning.
-3. **`10-tools`** — invoked once per config repo `setup.sh` decided on: clone or
+3. **`07-swap`** — a **swap file** on every machine, never asked: half the RAM,
+   rounded **up** to a standard size (**2, 4, 6 or 8 GB**; RAM is rounded up to a
+   whole GB first). Missing → `/swap.img` is created and added to `/etc/fstab`.
+   Smaller than the target (under 90%) → grown **live**, no reboot: a temporary
+   swap file takes what is in use, the old file goes off and is replaced, then
+   the temporary one goes. Never shrunk; never more than a quarter of the free
+   disk. Swap partitions only get a warning, zram does not count, containers are
+   skipped. Runs from `./setup.sh` (`b-setup`), not at boot: it needs sudo.
+4. **`10-tools`** — invoked once per config repo `setup.sh` decided on: clone or
    pull it, symlink it to its hidden `$HOME` folder, and run **its own**
    `install.sh`. `alacritty` and `i3` are desktop-only. Config-only repos
    (alacritty ships just a `.toml`, no installer) are cloned here; their package
    + linking is owned by a module below.
-4. **`20-ssh`** — the SSH **client** half: `openssh-client`, for connecting
+5. **`20-ssh`** — the SSH **client** half: `openssh-client`, for connecting
    *out*. It opens no port and listens for nothing, which is why it is
    `necessary` and never asked about — the server half is a separate
    `secondary` entry (see below). It also generates a default passphrase-less
@@ -788,7 +796,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    **Password logins are left on**, as Ubuntu ships them: the key minted above
    is for connecting **out** and authorizes nothing **in**, so turning them off
    would leave a host reachable only from machines that ran `ssh-copy-id`.
-5. **`25-idle-poweroff`** — the root **systemd timer that powers the machine off
+6. **`25-idle-poweroff`** — the root **systemd timer that powers the machine off
    once nobody is using it**: an hour at an unlocked desktop, ten minutes with
    the screen locked or with no screen at all. Never while somebody is connected
    over ssh, media is playing, or a coding agent or tmux job is still printing.
@@ -796,7 +804,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    one file, and masks `autosuspend` if it finds it — two things that can power
    the machine off is one too many. Needs root; without it only `b-idle` lands,
    with a warning. See [Idle poweroff](#-idle-poweroff).
-6. **`26-update`** — **`b-update`**, linked into `~/.local/bin`: updates
+7. **`26-update`** — **`b-update`**, linked into `~/.local/bin`: updates
    everything **now**, in one command — `sudo apt update`, `apt full-upgrade`
    (`full-`, so an update that needs a new package, like a kernel, is not left
    behind), `apt autoremove --purge`, then `snap refresh` and `flatpak update`
@@ -804,19 +812,19 @@ repos install into it, and fonts before the tools that render them. Items marked
    stops at the first package step that fails, says when a reboot is needed, and `b-update -y` does not ask. `b-update --count` changes
    nothing: it prints how many updates are waiting, for the bars. See
    [Updates](#updates).
-7. **`27-browser-clean`** *(desktop)* — **`b-browser-clean`**, linked into
+8. **`27-browser-clean`** *(desktop)* — **`b-browser-clean`**, linked into
    `~/.local/bin`: every `BLE_BROWSER_CLEAN_DAYS` days (7), at boot, it empties
    the browsers you ticked in `./setup.sh` — history, cookies, cache, site data,
    permissions, open tabs — and keeps passwords, cards, addresses, bookmarks,
    extensions and settings. Installs nothing. See
    [Browser clean](#-browser-clean).
-8. **`30-lightdm`** *(desktop)* — [LightDM](https://github.com/canonical/lightdm)
+9. **`30-lightdm`** *(desktop)* — [LightDM](https://github.com/canonical/lightdm)
    + GTK greeter, made the **default** display manager (replacing GDM3). GDM3's
    session picker is a hard-to-find cog that on some builds never surfaces the
    i3 xsession; the LightDM greeter shows a session dropdown on the login form,
    so choosing **i3** is one click. Switch is preseeded via debconf (no
    interactive `dpkg-reconfigure`) and applies at the next reboot.
-9. **`40-lazygit`** — [lazygit](https://github.com/jesseduffield/lazygit) git
+10. **`40-lazygit`** — [lazygit](https://github.com/jesseduffield/lazygit) git
    TUI. Prefers apt (26.04 ships a recent build); falls back to the latest
    prebuilt binary from GitHub (→ `~/.local/bin`) on releases without a package.
    `./boot.sh` bumps that fallback copy to the newest release — an apt-managed
@@ -824,7 +832,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    out of the system's hands. Installed **because git is**: the module skips
    itself when `git` isn't there (see
    [git → lazygit](#paired-tools-git--lazygit-docker--lazydocker)).
-10. **`45-glow`** — [glow](https://github.com/charmbracelet/glow), markdown in
+11. **`45-glow`** — [glow](https://github.com/charmbracelet/glow), markdown in
    the terminal, from apt, plus **`mdv`** (`glow/mdv` → `~/.local/bin`). glow alone
    sticks the text to the left edge and stops at 120 columns; `mdv file.md` opens
    it full screen in glow's pager, in a 100-column block (`MDV_WIDTH`) that grows
@@ -834,7 +842,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    the default for both `mdv` (`MDV_STYLE` picks another) and plain `glow`, through
    `~/.config/glow/glow.yml`. `./setup.sh` rewrites that file, `./boot.sh` never
    does. Files are copied only when they differ.
-11. **`50-fonts-cursor`** *(desktop)* — cross-cutting **fonts + macOS cursor**,
+12. **`50-fonts-cursor`** *(desktop)* — cross-cutting **fonts + macOS cursor**,
    owned here so the per-tool repos stay light. **One family for the whole
    machine: Cascadia Code NF.** Microsoft's programming face — a 0.586 em
    advance, a tall 0.518 em x-height, and four real faces (Regular, Bold,
@@ -854,13 +862,13 @@ repos install into it, and fonts before the tools that render them. Items marked
    `~/.i3rc`'s own `settings.ini`. The family is fixed; the **sizes** are not —
    the greeter and GTK2 take theirs from `BLE_SIZE_GTK`, see
    [`fonts.local`](#font-sizes-per-machine-fontslocal).
-12. **`52-alacritty`** *(desktop)* — the **Alacritty** terminal, apt package only.
+13. **`52-alacritty`** *(desktop)* — the **Alacritty** terminal, apt package only.
    The config repo (`~/.alacritty`) ships its own `install.sh`, run by
    `10-tools`, and that is what links `alacritty.toml` into
    `~/.config/alacritty/` — where Alacritty actually reads it — and the symbol
    fallback rule into `~/.config/fontconfig/conf.d/`. This module keeps the
    package so the terminal exists even when that tool was skipped in the menu.
-13. **`55-yazi`** — [Yazi](https://github.com/sxyazi/yazi) TUI file manager
+14. **`55-yazi`** — [Yazi](https://github.com/sxyazi/yazi) TUI file manager
    (prebuilt binary → `~/.local/bin`) with in-terminal image/video/PDF preview.
    Alacritty has no graphics protocol, so preview goes through **ueberzugpp**
    (installed as a `.deb` from its OBS repo) plus `ffmpegthumbnailer`/`poppler`.
@@ -879,7 +887,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    cron fires 45s in) they warn and the module carries on — and it then skips
    the config that would *name* the missing package, since yazi rejects its
    whole config over one bad reference. The next run with a network finishes it.
-14. **`57-image-viewer`** *(desktop)* — **nsxiv** plus
+15. **`57-image-viewer`** *(desktop)* — **nsxiv** plus
    **`libheif-plugin-libde265`**, the **`b-images`** wrapper (`image-viewer/`,
    linked into `~/.local/bin`: one image opens every image in its folder,
    starting at it, so n and p walk the folder; several files open as given),
@@ -924,7 +932,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    PDFs are the same idea, one module along: [`75-pdf-viewer`](#what-the-necessary-tier-installs)
    owns `[opener] pdf` and the `application/pdf` rule, and inserts that rule into
    the `prepend_rules` array this module writes.
-15. **`58-video-player`** *(desktop)* — **VLC**, and the same three places that
+16. **`58-video-player`** *(desktop)* — **VLC**, and the same three places that
    have to agree on which program plays a video. It owns yazi's `[opener] video`
    key (Enter on a video → `vlc -- %s`, `orphan = true`, `%s` so a
    multi-selection becomes one playlist) and inserts a `{ mime = "video/*", use =
@@ -939,7 +947,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    `avi`, `mpeg`, `flv`, `wmv`, `3gp`, `ogv`, `m4v`). Audio is left alone.
    A `video` opener or an `[open]` block this repo did not write is left as it
    is, with the line to add printed instead.
-16. **`59-easyeffects`** *(desktop)* — **EasyEffects**, a system-wide equalizer
+17. **`59-easyeffects`** *(desktop)* — **EasyEffects**, a system-wide equalizer
    on PipeWire: every app's sound goes through it. The apt package; the presets in
    [`easyeffects/presets/`](easyeffects/README.md) copied to
    `~/.local/share/easyeffects/output/` (`--seed`: only `./setup.sh` puts a changed
@@ -950,8 +958,8 @@ repos install into it, and fonts before the tools that render them. Items marked
    effects off / on. One preset per earphone model (bass enhancer → AutoEQ
    correction → limiter), which fits only that model: how to add one for
    other earphones is in [`easyeffects/README.md`](easyeffects/README.md).
-17. **`60-flameshot`** *(desktop)* — screenshot tool (i3's `$mod+Shift+s`); apt package.
-18. **`62-wallpaper`** *(desktop)* — `b-wallpaper`, linked into `~/.local/bin`:
+18. **`60-flameshot`** *(desktop)* — screenshot tool (i3's `$mod+Shift+s`); apt package.
+19. **`62-wallpaper`** *(desktop)* — `b-wallpaper`, linked into `~/.local/bin`:
    it cycles the images in [`wallpapers/`](wallpapers/README.md) with `feh`.
    That folder is gitignored (bar its README, the script and `default.jpg`, the
    wallpaper a fresh clone starts with), so your images stay on the machine. `$mod+Shift+w` shows the next one, through
@@ -959,7 +967,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    `b-wallpaper restore` on login and reload, and keeps the solid colour when
    the folder is empty. `b-wallpaper auto 300`, started by i3 on login, shows the next one every 5
    minutes. `b-wallpaper prev|random|list` for the rest.
-19. **`63-blank-screen`** *(desktop)* — `b-blank`, linked into `~/.local/bin`, on
+20. **`63-blank-screen`** *(desktop)* — `b-blank`, linked into `~/.local/bin`, on
    `$mod+x` through `~/.i3rc/10-blank-screen.local`. It turns the focused workspace
    off: workspace `N` is renamed `off-N`, so its windows and layout stay as they
    are, and a new empty `N` takes its place. Visiting `N` then shows only the
@@ -974,14 +982,14 @@ repos install into it, and fonts before the tools that render them. Items marked
    when `$mod+x` turns the whole workspace off). `$mod+z` on that cover puts the window
    back. Closing the cover with `$mod+q` closes the hidden window too, in one press
    (a window that asks to save first comes back, so you can answer).
-20. **`64-lock-screen`** *(desktop)* — `b-lock`, linked into `~/.local/bin`, shows
+21. **`64-lock-screen`** *(desktop)* — `b-lock`, linked into `~/.local/bin`, shows
    `wallpapers/default.jpg`, the login screen's picture, on the lock screen, with a
    sunken gruvbox well in the middle of each monitor. It draws that picture with
    Pillow, once per monitor layout (kept in `~/.cache/b-lock`), then runs
    `i3lock -i` on it; i3lock's typing ring shows inside the well, in its own colours.
    The i3 repo's `scripts/lock.sh` calls it for `$mod+Shift+x`, the power menu
    and suspend (`xss-lock`), and falls back to plain `i3lock` without it.
-21. **`70-firefox`** *(desktop)* — [Firefox](https://www.mozilla.org/firefox/) from
+22. **`70-firefox`** *(desktop)* — [Firefox](https://www.mozilla.org/firefox/) from
    **Mozilla's own apt repo**, pinned above the Ubuntu archive — explicitly *not*
    the snap that `apt install firefox` would pull. The snap's `desktop-launch`
    wrapper overwrites `XCURSOR_PATH` with two read-only snap-internal dirs,
@@ -997,7 +1005,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    Scope is the **package**, not the configuration: prefs, add-ons, Vimium C and
    the browser key bindings are their own repo (`~/.firefox`, the
    `firefox-config` core entry) — see [Firefox config](#firefox-config) below.
-22. **`75-pdf-viewer`** *(desktop)* — **Okular**, and which program opens a PDF
+23. **`75-pdf-viewer`** *(desktop)* — **Okular**, and which program opens a PDF
    in the two places that have to agree on it: yazi's Enter and `xdg-open`. It
    installs the `okular` package itself (its `modules.conf` id is `okular`, in
    the necessary tier), then writes yazi's `[opener] pdf` key (`okular -- %s`,
@@ -1026,7 +1034,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    repo's signatures is treated as hand-written and left alone, with the line to
    add printed instead — a duplicate key would make yazi throw out the whole
    config, which costs you far more than the key you already set.
-23. **`76-text-editor`** — **which program opens a text file**, in the same two
+24. **`76-text-editor`** — **which program opens a text file**, in the same two
    places: yazi's Enter and `xdg-open`. It installs nothing. Two separate holes
    it fills. yazi's built-in rules send `text/*` to `$EDITOR` and stop there, but
    a `.yaml` is `application/yaml` and a `.toml` is `application/toml` — neither
@@ -1051,14 +1059,14 @@ repos install into it, and fonts before the tools that render them. Items marked
    leaves a hand-written `[open]` block alone with the line to add printed
    instead. On a **server** the yazi half still runs and the `xdg-mime` half is
    skipped — there is nothing to open a window with.
-24. **`77-spreadsheet`** *(desktop)* — **LibreOffice Calc**, and which program
+25. **`77-spreadsheet`** *(desktop)* — **LibreOffice Calc**, and which program
    opens a spreadsheet. It installs the `libreoffice-calc` package, then points
    `xdg-mime` at `libreoffice-calc.desktop` for `text/csv`,
    `text/tab-separated-values`, xlsx, xls and ods. Without it a `.csv` inherits
    `text/plain`'s default, so a downloaded csv opened in vim. yazi's Enter on a
    `.csv` still opens vim (yazi sends `text/*` to `$EDITOR`); an xlsx or ods
    falls through to xdg-open and lands in Calc.
-25. **`80-arandr`** *(desktop)* — GUI for xrandr (monitor layout); apt package.
+26. **`80-arandr`** *(desktop)* — GUI for xrandr (monitor layout); apt package.
    ARandR shows no refresh rate, and X starts each monitor at its preferred mode,
    often 60 Hz and sometimes not its biggest resolution. So the module links three
    scripts into `~/.local/bin` and writes `~/.i3rc/11-monitor-layout.local`, whose
@@ -1091,7 +1099,7 @@ repos install into it, and fonts before the tools that render them. Items marked
    over HDMI: laptop + DP + HDMI gives `DP | HDMI | laptop`. Workspace 1 moves to the
    primary and workspace 2 to the laptop. A laptop alone, or a PC with no laptop
    screen, is left as it is.
-26. **`90-opencode`** *(secondary)* — [opencode](https://opencode.ai) terminal
+27. **`90-opencode`** *(secondary)* — [opencode](https://opencode.ai) terminal
    AI coding agent via its official user-local script (installs to
    `~/.local/bin/opencode`). That script is fetched from `opencode.ai` and piped
    into `bash`, which is why opencode sits in **`secondary`**: reaching this
