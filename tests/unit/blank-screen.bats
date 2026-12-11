@@ -259,3 +259,22 @@ cover_hup() {
     grep -qx 'bindsym $mod+z exec --no-startup-id ~/.local/bin/b-blank window' \
         "$HOME/.i3rc/10-blank-screen.local"
 }
+
+@test "blank: in the layer desktop, it asks layers.py to hide the active layer (no rename, no label)" {
+    workspaces "3" "1"
+    export I3RC_LAYER_FILE="$BATS_TEST_TMPDIR/85-layer-mode.local"
+    : > "$I3RC_LAYER_FILE"
+    run "$REPO/blank-screen/b-blank"
+    [ "$status" -eq 0 ]
+    diff <(cat "$FAKE_LOG") - <<'LOG'
+i3-msg -q -t send_tick layers blank
+LOG
+}
+
+@test "blank: outside the layer desktop the layer file is not there, so workspaces as before" {
+    workspaces "3" "1"
+    export I3RC_LAYER_FILE="$BATS_TEST_TMPDIR/missing.local"
+    run "$REPO/blank-screen/b-blank"
+    [ "$status" -eq 0 ]
+    grep -qx 'i3-msg rename workspace "3" to "off-3"' "$FAKE_LOG"
+}

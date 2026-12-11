@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Turn the focused workspace off (only the wallpaper and the PC's name show) or back on.
+# Turn the focused workspace off (only the wallpaper and the PC's name show) or back on;
+# in i3rc's layer desktop, hide or show the active layer's windows instead.
 # `b-blank window` covers only the focused window. i3 binds them to $mod+x and $mod+z.
 set -euo pipefail
 
@@ -223,6 +224,15 @@ case "${1:-}" in
     window) cover_toggle; exit ;;
     cover-wait) cover_wait "${2:?}" "${3:-}"; exit 0 ;;
 esac
+
+# In i3rc's layer desktop (layers.py, ~/.i3rc/85-layer-mode.local) a monitor has one workspace
+# holding every layer: off-N would hide them all. layers.py hides the active layer's windows
+# instead (and shows them again), with no label: the bar's counter (0/2) says they are there.
+LAYER_FILE=${I3RC_LAYER_FILE:-$HOME/.i3rc/85-layer-mode.local}
+if [[ -e "$LAYER_FILE" ]]; then
+    i3-msg -q -t send_tick "layers blank" || true
+    exit 0
+fi
 
 name="$(i3-msg -t get_workspaces | jq -r '.[] | select(.focused) | .name')"
 [[ -n "$name" ]] || { echo "b-blank: no focused workspace (is i3 running?)" >&2; exit 1; }

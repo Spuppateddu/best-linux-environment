@@ -440,21 +440,20 @@ bar_text_repo() {
     run_settings 'BLE_PRIMARY_COLOR=#0F3D7C' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     grep -qx '.ws.focused { background: #0f3d7c; color: #ffffff; }' "$HOME/.i3rc/eww/focus.local.scss"
-    grep -qx '.bartext { color: #0f3d7c; }' "$HOME/.i3rc/eww/focus.local.scss"
 }
 
-# Ultramarines: blue and gold. The chip is always the unfocused colour and all
-# its text the focused one, even when they read poorly on each other.
-@test "95-settings: the bar's chip takes the unfocused colour, all its text the focused one" {
+# Ultramarines: blue and gold. The chip is always the primary colour and all
+# its text the secondary one, even when they read poorly on each other.
+@test "95-settings: the bar's chip takes the primary colour, all its text the secondary one" {
     eww_repo
     run_settings 'BLE_PRIMARY_COLOR=#0D407F' 'BLE_SECONDARY_COLOR=#C39E45'
     [ "$status" -eq 0 ]
-    grep -qx '.chip.first { background: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
-    grep -qx '.chip.second { background: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
-    grep -qx '.wincount .vis { color: #0d407f; }' "$HOME/.i3rc/eww/focus.local.scss"
-    grep -qx '.wincount .all { color: #0d407f; }' "$HOME/.i3rc/eww/focus.local.scss"
-    grep -qx '.chip.second .sep { color: #0d407f; }' "$HOME/.i3rc/eww/focus.local.scss"
-    grep -qx '.bartext { color: #0d407f; }' "$HOME/.i3rc/eww/focus.local.scss"
+    grep -qx '.chip.first { background: #0d407f; }' "$HOME/.i3rc/eww/focus.local.scss"
+    grep -qx '.chip.second { background: #0d407f; }' "$HOME/.i3rc/eww/focus.local.scss"
+    grep -qx '.wincount .vis { color: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
+    grep -qx '.wincount .all { color: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
+    grep -qx '.chip.second .sep { color: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
+    grep -qx '.bartext { color: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
 }
 
 @test "95-settings: the bar's volume fill takes the focused colour" {

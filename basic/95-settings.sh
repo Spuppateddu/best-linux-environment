@@ -877,22 +877,23 @@ EOF
     # The current workspace on the bar, in the focused window's colour, and the
     # fill of the volume bar (eww.scss stripes it past 100% and muted) and of the
     # media progress bar under the title. The window
-    # counter and your text sit on one chip: the unfocused colour behind, all
-    # the text on it in the focused one. No neutral fallback: a pair that does
+    # counter and your text sit on one chip: the primary colour behind, all
+    # the text on it in the secondary one. No neutral fallback: a pair that does
     # not read on each other is the user's pick.
     # A running eww does not see a changed import: section 8 reloads it.
     if hooked "$I3/eww/eww.scss" "focus.local.scss"; then
         focus_c="$(color_hex "$BLE_I3_BORDER_COLOR")"
-        chip_bg="$(color_hex "$BLE_I3_UNFOCUSED_COLOR")"
+        chip_bg="$focus_c"
+        chip_fg="$(color_hex "$BLE_I3_UNFOCUSED_COLOR")"
         write_gen "$I3/eww/focus.local.scss" <<EOF
 // Written by best-linux-environment — settings.local, BLE_PRIMARY_COLOR and BLE_SECONDARY_COLOR. Do NOT edit.
 .ws.focused { background: #${focus_c}; color: #$(color_text_on "$BLE_I3_BORDER_COLOR"); }
-.bartext { color: #${focus_c}; }
-.wincount .vis { color: #${focus_c}; }
-.wincount .all { color: #${focus_c}; }
+.bartext { color: #${chip_fg}; }
+.wincount .vis { color: #${chip_fg}; }
+.wincount .all { color: #${chip_fg}; }
 .chip.first { background: #${chip_bg}; }
 .chip.second { background: #${chip_bg}; }
-.chip.second .sep { color: #${focus_c}; }
+.chip.second .sep { color: #${chip_fg}; }
 .volbar highlight { background-color: #$(color_hex "$BLE_I3_BORDER_COLOR"); }
 .pbar progress { background-color: #${focus_c}; }
 EOF
