@@ -8,7 +8,9 @@ the correction EQ, then a limiter. One preset per earphone model, good for
 music and for voices alike.
 
 The limiter sits last so the EQ's boosts never clip; the EQ's input gain is
-AutoEQ's Preamp, which is what keeps the boosts below 0 dBFS in the first place.
+AutoEQ's Preamp minus the bass enhancer's amount, which keeps the boosts below
+0 dBFS in the first place. The limiter's release is slow (80 ms): a fast one
+moves the gain inside a single bass wave, and the bass sounds crispy.
 See easyeffects/README.md for where the ParametricEQ.txt files come from.
 """
 import json
@@ -23,7 +25,7 @@ LIMITER = {
     "alr": False, "alr-attack": 5.0, "alr-knee": 0.0, "alr-release": 50.0,
     "attack": 5.0, "bypass": False, "dithering": "None", "external-sidechain": False,
     "gain-boost": False, "input-gain": 0.0, "lookahead": 5.0, "mode": "Herm Thin",
-    "output-gain": 0.0, "oversampling": "None", "release": 5.0,
+    "output-gain": 0.0, "oversampling": "None", "release": 80.0,
     "sidechain-preamp": 0.0, "stereo-link": 100.0, "threshold": -1.0,
 }
 BASS_ENHANCER = {
@@ -50,7 +52,7 @@ def equalizer(text):
     if not bands:
         sys.exit("No 'Filter N: ON PK|LSC|HSC ...' lines found.")
     return {
-        "balance": 0.0, "bypass": False, "input-gain": float(m.group(1)),
+        "balance": 0.0, "bypass": False, "input-gain": round(float(m.group(1)) - BASS_ENHANCER["amount"], 1),
         "output-gain": 0.0, "left": bands, "right": bands, "mode": "IIR",
         "num-bands": len(bands), "pitch-left": 0.0, "pitch-right": 0.0,
         "split-channels": False,
