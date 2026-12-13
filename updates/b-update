@@ -6,17 +6,18 @@ set -euo pipefail
 
 usage() {
     cat <<'USAGE'
-Usage: b-update [-y | --count]
-  Updates everything, in this order, and stops at the first step that fails:
+Usage: b-update [--count]
+  Asks for the sudo password once, at the start, then updates everything without
+  asking again, in this order, and stops at the first step that fails:
     1. sudo apt update
     2. sudo apt full-upgrade      (also takes upgrades that need a new package, e.g. a kernel)
     3. sudo apt autoremove --purge
     4. sudo snap refresh          (only if snap is installed)
     5. flatpak update             (only if flatpak is installed)
     6. sudo fwupdmgr refresh + update   (firmware: BIOS, Secure Boot list, disks…;
-                                          only if fwupd is installed; asks per device)
-  -y        answer yes to apt and flatpak instead of asking. Firmware is then only
-            listed, never installed: a BIOS or Secure Boot update stays your choice
+                                          only if fwupd is installed)
+  apt keeps your own version of a config file a package wants to change.
+  -y        the same as no option (kept, so older calls still work)
   --count   print how many apt updates are waiting, and change nothing
             (the i3 bar and tmux over ssh show it; no root needed)
 USAGE
@@ -41,10 +42,8 @@ count() {
     printf '%s\n' "${n:-0}"
 }
 
-YES=()
 case "${1:-}" in
-    "") ;;
-    -y|--yes) YES=(-y) ;;
+    ""|-y|--yes) ;;
     --count) count; exit 0 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
@@ -52,12 +51,27 @@ esac
 
 step() { printf '\n\033[1;34m▸ %s\033[0m\n' "$*"; }
 
+# The password once, now; then keep sudo awake (its timeout is 15 minutes) so a
+# long download or a firmware flash never stops to ask again. The loop's output
+# goes to /dev/null, so nothing waits on it when b-update ends.
+sudo -v
+( while sleep 50; kill -0 $$ 2>/dev/null; do sudo -n true; done ) >/dev/null 2>&1 &
+SUDO_LOOP=$!
+trap 'kill "$SUDO_LOOP" 2>/dev/null || true' EXIT
+
+# -y says yes to apt; noninteractive and confdef/confold stop dpkg asking about
+# a changed config file: it keeps yours.
+apt_yes() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt -y \
+        -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"
+}
+
 step "apt update"
 sudo apt update
 step "apt full-upgrade"
-sudo apt full-upgrade ${YES[@]+"${YES[@]}"}
+apt_yes full-upgrade
 step "apt autoremove --purge"
-sudo apt autoremove --purge ${YES[@]+"${YES[@]}"}
+apt_yes autoremove --purge
 
 if command -v snap >/dev/null 2>&1; then
     step "snap refresh"
@@ -65,7 +79,7 @@ if command -v snap >/dev/null 2>&1; then
 fi
 if command -v flatpak >/dev/null 2>&1; then
     step "flatpak update"
-    flatpak update ${YES[@]+"${YES[@]}"}
+    flatpak update -y
 fi
 
 # fw ARGS — sudo fwupdmgr ARGS. Its exit code 2 means "nothing to do": not a failure.
@@ -79,16 +93,11 @@ if command -v fwupdmgr >/dev/null 2>&1; then
     # the packages above are already up to date.
     if ! fw refresh; then
         warn "Could not download the firmware list; firmware skipped."
-    elif [[ ${#YES[@]} -gt 0 ]]; then
-        # get-updates exits 0 only when something is waiting.
-        if fwupdmgr get-updates >/dev/null 2>&1; then
-            warn "Firmware updates are waiting. -y never installs them: run 'b-update' to choose."
-        else
-            echo "No firmware updates."
-        fi
     else
-        # --no-reboot-check: fwupdmgr must not reboot here; we say it at the end.
-        fw update --no-reboot-check || warn "A firmware update failed (see above)."
+        # -y says yes to every device; --no-reboot-check: fwupdmgr must not
+        # reboot here, we say it at the end. fwupd itself refuses a BIOS update
+        # on a low battery.
+        fw update -y --no-reboot-check || warn "A firmware update failed (see above)."
         # UpdateState 4 = installed, waiting for a reboot to be applied.
         if fwupdmgr get-devices --json 2>/dev/null | grep -Eq '"UpdateState" *: *4\b'; then
             FW_REBOOT=true

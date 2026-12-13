@@ -330,7 +330,6 @@ never the run.
 | `BLE_FIREFOX_TITLEBAR` | `false` drops the title bar Firefox draws above its own tabs | `~/.firefox/user.settings.local.js` → `browser.tabs.inTitlebar` |
 | `BLE_I3_BAR` | which monitors get the top bar: `all` — one each — or `main`, the primary only with the other monitors' workspaces on it as cards | `~/.i3rc/eww/bar.local.conf` → `BAR_SCREENS` |
 | `BLE_BAR_TEXT` | a text of your own on the top bar, right after the last workspace number; empty shows nothing | `~/.i3rc/eww/bar-text.local` |
-| `BLE_BAR_COLOR` | the top bar's colour: `wallpaper` — the wallpaper's own colour just under the bar, again on every new wallpaper — or a fixed `#rrggbb` | `~/.i3rc/eww/color.local.scss`, written by `b-wallpaper bar` |
 | `BLE_I3_DESKTOP` | the i3 desktop each apply puts back: `floating`, `tiling` or `layers` (`$mod+Control+space` and `$mod+y` still switch it until then) | `~/.i3rc/scripts/desktop_mode.sh` → `90-tiling-mode.local` / `85-layer-mode.local` |
 | `BLE_TERMINAL_OPACITY` | how see-through Alacritty is, `0` to `1` (`1` is solid); wins over the theme's opacity | `~/.alacritty/opacity.local.toml` |
 | `BLE_TRACKPAD_SPEED` | how fast the pointer moves on every trackpad and touchpad, `-1` to `1` (`0` is libinput's default); live at once, and kept for the next login | `/etc/X11/xorg.conf.d/60-ble-trackpad-speed.conf` → `AccelSpeed`, plus `xinput` for the touchpads already plugged in |
@@ -680,7 +679,7 @@ Three pieces here, each optional to use:
 
 | | What it does | When |
 | --- | --- | --- |
-| `b-update` | `apt update` → `full-upgrade` → `autoremove --purge` → `snap refresh` → `flatpak update` → firmware (`fwupdmgr refresh` + `update`) | when you type it |
+| `b-update` | asks the sudo password once, then says yes to everything: `apt update` → `full-upgrade` → `autoremove --purge` → `snap refresh` → `flatpak update` → firmware (`fwupdmgr refresh` + `update`) | when you type it |
 | `auto-updates` *(secondary)* | adds `${distro_id}:${distro_codename}-updates` to unattended-upgrades' list, so bug fixes go in automatically too | every day, by Ubuntu's own `apt-daily-upgrade.timer` |
 | the count | `b-update --count`, shown in the bars below; hidden at 0 | always |
 
@@ -691,12 +690,14 @@ instead: it already handles the apt lock, logs to
 `/var/log/unattended-upgrades/`, survives a run that is cut off, and never
 reboots the machine.
 
-**Firmware is never installed automatically.** `b-update` installs it last
-(BIOS, the Secure Boot block list, disks, docks…): `fwupdmgr` asks for each
-device, nothing reboots, and at the end it says if a reboot is needed to apply
-it. `b-update -y` only lists firmware updates: a BIOS update cut off by a power
-loss can brick a PC, and a Secure Boot list update can stop an old USB stick or
-second system from booting, so it stays your choice. What *is* automatic is
+**Firmware is installed only when you run `b-update`.** It goes last (BIOS,
+the Secure Boot block list, disks, docks…) and, like the rest, without asking:
+nothing reboots, and at the end it says if a reboot is needed to apply it. A
+BIOS update cut off by a power loss can brick a PC, so keep a laptop on power
+while you run it (fwupd itself refuses a BIOS update on a low battery). A Secure
+Boot list update can stop an old USB stick or second system from booting.
+apt keeps your own version when a package wants to change a config file you
+edited. What *is* automatic is
 Ubuntu's own `fwupd-refresh.timer`, which checks for new firmware twice a day
 and shows the "firmware update available" notification. A firmware problem
 (LVFS down, a device that refuses) is a yellow warning, not a failed run.
@@ -807,8 +808,9 @@ repos install into it, and fonts before the tools that render them. Items marked
    everything **now**, in one command — `sudo apt update`, `apt full-upgrade`
    (`full-`, so an update that needs a new package, like a kernel, is not left
    behind), `apt autoremove --purge`, then `snap refresh` and `flatpak update`
-   when they are installed, then firmware with `fwupdmgr` (asks per device). It
-   stops at the first package step that fails, says when a reboot is needed, and `b-update -y` does not ask. `b-update --count` changes
+   when they are installed, then firmware with `fwupdmgr`. It asks the sudo
+   password once at the start and then says yes to everything. It
+   stops at the first package step that fails and says when a reboot is needed. `b-update --count` changes
    nothing: it prints how many updates are waiting, for the bars. See
    [Updates](#updates).
 8. **`27-browser-clean`** *(desktop)* — **`b-browser-clean`**, linked into

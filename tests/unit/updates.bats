@@ -11,39 +11,54 @@ setup() {
     export BLE_REBOOT_REQUIRED="$BATS_TEST_TMPDIR/reboot-required"
     mkdir -p "$BLE_APT_CONF_D"
     fake_cmd apt 'echo "apt $*" >> "$FAKE_LOG"'
+    # sudo -v (the password up front) only checks: log it, run nothing.
+    fake_cmd sudo '[[ "$1" == -v ]] && { echo "sudo -v" >> "$FAKE_LOG"; exit 0; }
+        [[ "$1" == -n ]] && shift; echo "sudo $*" >> "$FAKE_LOG"; "$@"'
     # Only what b-update and the fakes need, so a real snap or flatpak on the
     # test machine never decides which steps run.
     export TOOLS="$BATS_TEST_TMPDIR/tools"
     mkdir -p "$TOOLS"
-    local t; for t in bash cat grep mkdir mv; do ln -s "$(command -v "$t")" "$TOOLS/$t"; done
+    local t; for t in bash cat env grep mkdir mv sleep; do ln -s "$(command -v "$t")" "$TOOLS/$t"; done
 }
 
 b_update() {
     run env PATH="$FAKE_BIN:$TOOLS" bash "$REPO/updates/b-update" "$@"
 }
 
-@test "b-update: apt update, full-upgrade, autoremove, in that order" {
+@test "b-update: the password first, then apt update, full-upgrade, autoremove, saying yes" {
     b_update
     [ "$status" -eq 0 ]
     diff <(cat "$FAKE_LOG") - <<'LOG'
+sudo -v
 sudo apt update
 apt update
-sudo apt full-upgrade
-apt full-upgrade
-sudo apt autoremove --purge
-apt autoremove --purge
+sudo env DEBIAN_FRONTEND=noninteractive apt -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
+apt -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
+sudo env DEBIAN_FRONTEND=noninteractive apt -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold autoremove --purge
+apt -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold autoremove --purge
 LOG
 }
 
-@test "b-update -y: apt and flatpak do not ask; snap and flatpak run when present" {
+@test "b-update: snap and flatpak run when present, and flatpak does not ask" {
     fake_cmd snap 'echo "snap $*" >> "$FAKE_LOG"'
     fake_cmd flatpak 'echo "flatpak $*" >> "$FAKE_LOG"'
-    b_update -y
+    b_update
     [ "$status" -eq 0 ]
-    grep -qx 'apt full-upgrade -y' "$FAKE_LOG"
-    grep -qx 'apt autoremove --purge -y' "$FAKE_LOG"
     grep -qx 'snap refresh' "$FAKE_LOG"
     grep -qx 'flatpak update -y' "$FAKE_LOG"
+}
+
+@test "b-update -y: still accepted, does the same as no option" {
+    b_update -y
+    [ "$status" -eq 0 ]
+    grep -qx 'apt -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade' "$FAKE_LOG"
+}
+
+@test "b-update: a wrong password stops before anything runs" {
+    fake_cmd sudo 'echo "sudo $*" >> "$FAKE_LOG"; exit 1'
+    b_update
+    [ "$status" -ne 0 ]
+    [ "$(cat "$FAKE_LOG")" = "sudo -v" ]
 }
 
 @test "b-update: stops at the first step that fails" {
@@ -84,8 +99,8 @@ fwupd_fake() {
     fwupd_fake 0
     b_update
     [ "$status" -eq 0 ]
-    [ "$(tail -n 3 "$FAKE_LOG" | head -n 2)" = "sudo fwupdmgr update --no-reboot-check
-fwupdmgr update --no-reboot-check" ]
+    [ "$(tail -n 3 "$FAKE_LOG" | head -n 2)" = "sudo fwupdmgr update -y --no-reboot-check
+fwupdmgr update -y --no-reboot-check" ]
     grep -qx 'fwupdmgr refresh' "$FAKE_LOG"
     [[ "$output" != *"firmware update."* ]]
 }
@@ -95,17 +110,6 @@ fwupdmgr update --no-reboot-check" ]
     b_update
     [ "$status" -eq 0 ]
     [[ "$output" == *"Reboot to finish the firmware update"* ]]
-}
-
-@test "b-update -y: firmware is only listed, never installed" {
-    fwupd_fake 0
-    b_update -y
-    [ "$status" -eq 0 ]
-    ! grep -q 'fwupdmgr update' "$FAKE_LOG"
-    [[ "$output" == *"Firmware updates are waiting"* ]]
-    fwupd_fake 2
-    b_update -y
-    [[ "$output" == *"No firmware updates."* ]]
 }
 
 @test "b-update: a firmware failure is a warning, not a failed run" {
