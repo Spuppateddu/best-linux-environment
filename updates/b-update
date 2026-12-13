@@ -11,6 +11,8 @@ Usage: b-update [-y | --count]
     1. sudo apt update
     2. sudo apt full-upgrade      (also takes upgrades that need a new package, e.g. a kernel)
     3. sudo apt autoremove --purge
+       then, on a PC with the NVIDIA guard: the newest kernel's NVIDIA module,
+       if the upgrade left it out
     4. sudo snap refresh          (only if snap is installed)
     5. flatpak update             (only if flatpak is installed)
     6. sudo fwupdmgr refresh + update   (firmware: BIOS, Secure Boot list, disks…;
@@ -58,6 +60,27 @@ step "apt full-upgrade"
 sudo apt full-upgrade ${YES[@]+"${YES[@]}"}
 step "apt autoremove --purge"
 sudo apt autoremove --purge ${YES[@]+"${YES[@]}"}
+
+# A new kernel can arrive before its NVIDIA module (see updates/ble-nvidia-guard).
+# full-upgrade takes the module only through the meta package, which can lag:
+# ask for it by name. Not out yet: the guard keeps GRUB on the last good kernel.
+NVIDIA_GUARD="${BLE_NVIDIA_GUARD:-/usr/local/sbin/ble-nvidia-guard}"
+if [[ -x "$NVIDIA_GUARD" ]]; then
+    nv_pkg="$("$NVIDIA_GUARD" --missing)" || nv_pkg=""
+    if [[ -n "$nv_pkg" ]]; then
+        step "NVIDIA module for the new kernel ($nv_pkg)"
+        if apt-cache policy "$nv_pkg" 2>/dev/null | grep -Eq 'Candidate: [0-9]'; then
+            sudo apt install ${YES[@]+"${YES[@]}"} "$nv_pkg" \
+                || printf '\033[1;33m! %s\033[0m\n' "Could not install $nv_pkg (see above)."
+        else
+            printf '\033[1;33m! %s\033[0m\n' "$nv_pkg is not out yet. Run b-update again in a day or two."
+        fi
+        # Still missing: say which kernel the next boot uses (the guard's pin).
+        if [[ -n "$("$NVIDIA_GUARD" --missing)" ]]; then
+            printf '\033[1;33m! %s\033[0m\n' "$("$NVIDIA_GUARD" --status)"
+        fi
+    fi
+fi
 
 if command -v snap >/dev/null 2>&1; then
     step "snap refresh"

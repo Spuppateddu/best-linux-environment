@@ -811,12 +811,28 @@ repos install into it, and fonts before the tools that render them. Items marked
    stops at the first package step that fails, says when a reboot is needed, and `b-update -y` does not ask. `b-update --count` changes
    nothing: it prints how many updates are waiting, for the bars. See
    [Updates](#updates).
+   On a PC with the NVIDIA guard (next item but one), after `autoremove` it also
+   installs the newest kernel's NVIDIA module by name when the upgrade left it out.
 8. **`27-browser-clean`** *(desktop)* — **`b-browser-clean`**, linked into
    `~/.local/bin`: every `BLE_BROWSER_CLEAN_DAYS` days (7), at boot, it empties
    the browsers you ticked in `./setup.sh` — history, cookies, cache, site data,
    permissions, open tabs — and keeps passwords, cards, addresses, bookmarks,
    extensions and settings. Installs nothing. See
    [Browser clean](#-browser-clean).
+8b. **`28-nvidia-guard`** — only on a PC with an **NVIDIA card**; elsewhere it
+   installs nothing (and removes the hook if an old run left it). Ubuntu ships a
+   new kernel and its prebuilt NVIDIA module (`linux-modules-nvidia-<driver>-<kernel>`)
+   as separate packages, and the kernel can come first. Booting it means no NVIDIA
+   driver: a 1024x768 screen, no CUDA, and a compositor that draws nothing that
+   changes, so the keyboard looks dead (romolo and imperius, more than once).
+   This module installs `/usr/local/sbin/ble-nvidia-guard` and an apt hook
+   (`/etc/apt/apt.conf.d/53ble-nvidia-guard`, `DPkg::Post-Invoke`) that runs it
+   after **every** apt run — `apt`, `b-update`, unattended-upgrades alike. When the
+   newest kernel has no `nvidia.ko`, it writes `/etc/default/grub.d/99-ble-nvidia-guard.cfg`
+   (`GRUB_DEFAULT` = the newest kernel that has one) and runs `update-grub`; when a
+   later update brings the module, it removes that file and GRUB boots the newest
+   kernel again. `/etc/default/grub` itself is never edited. `ble-nvidia-guard --status`
+   says which kernel boots and why. Needs root; a run with no terminal skips it.
 9. **`30-lightdm`** *(desktop)* — [LightDM](https://github.com/canonical/lightdm)
    + GTK greeter, made the **default** display manager (replacing GDM3). GDM3's
    session picker is a hard-to-find cog that on some builds never surfaces the

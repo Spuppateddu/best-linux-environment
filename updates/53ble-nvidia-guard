@@ -1,0 +1,9 @@
+// Written by best-linux-environment (basic/28-nvidia-guard.sh), only on a PC with
+// an NVIDIA card. See updates/ble-nvidia-guard.
+//
+// After every dpkg run (apt, b-update, unattended-upgrades), check that the newest
+// kernel has its NVIDIA module. If not, GRUB boots the newest kernel that has one,
+// until an update brings it. "|| true": a failing hook would make apt fail.
+DPkg::Post-Invoke {
+	"if [ -x /usr/local/sbin/ble-nvidia-guard ]; then /usr/local/sbin/ble-nvidia-guard || true; fi";
+};
