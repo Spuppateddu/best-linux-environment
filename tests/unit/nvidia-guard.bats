@@ -194,12 +194,15 @@ fake_install() {
 # ── b-update ──────────────────────────────────────────────────────────────────
 b_update_nv() {
     fake_cmd apt 'echo "apt $*" >> "$FAKE_LOG"'
+    # sudo -v (the password up front) only checks: log it, run nothing.
+    fake_cmd sudo '[[ "$1" == -v ]] && { echo "sudo -v" >> "$FAKE_LOG"; exit 0; }
+        [[ "$1" == -n ]] && shift; echo "sudo $*" >> "$FAKE_LOG"; "$@"'
     mkdir -p "$(dirname "$BLE_NVIDIA_GUARD")"
     cp "$REPO/updates/ble-nvidia-guard" "$BLE_NVIDIA_GUARD"
     chmod +x "$BLE_NVIDIA_GUARD"
     local tools="$BATS_TEST_TMPDIR/tools" t
     mkdir -p "$tools"
-    for t in bash cat grep mkdir mv awk find sort cut dirname touch; do
+    for t in bash cat env grep mkdir mv sleep awk find sort cut dirname touch; do
         ln -sf "$(command -v "$t")" "$tools/$t"
     done
     run env PATH="$FAKE_BIN:$tools" BLE_REBOOT_REQUIRED=/nonexistent bash "$REPO/updates/b-update" "$@"
@@ -208,16 +211,16 @@ b_update_nv() {
 @test "b-update: installs the missing NVIDIA module by name when apt has it" {
     kernel 7.0.0-44-generic nvidia
     kernel 7.0.0-48-generic
-    b_update_nv -y
+    b_update_nv
     [ "$status" -eq 0 ]
-    grep -qx 'apt install -y linux-modules-nvidia-595-open-7.0.0-48-generic' "$FAKE_LOG"
+    grep -qx 'apt -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install linux-modules-nvidia-595-open-7.0.0-48-generic' "$FAKE_LOG"
 }
 
 @test "b-update: module not out yet — says so, installs nothing, still succeeds" {
     kernel 7.0.0-44-generic nvidia
     kernel 7.0.0-48-generic
     fake_cmd apt-cache 'echo "  Candidate: (none)"'
-    b_update_nv -y
+    b_update_nv
     [ "$status" -eq 0 ]
     ! grep -q 'apt install' "$FAKE_LOG"
     [[ "$output" == *"is not out yet"* ]]
@@ -225,7 +228,7 @@ b_update_nv() {
 
 @test "b-update: nothing missing — no NVIDIA step" {
     kernel 7.0.0-48-generic nvidia
-    b_update_nv -y
+    b_update_nv
     [ "$status" -eq 0 ]
     [[ "$output" != *"NVIDIA module"* ]]
 }
