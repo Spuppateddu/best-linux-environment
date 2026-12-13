@@ -851,27 +851,10 @@ else
         drop_gen "$I3/eww/bar-text.local" "~/.i3rc/eww/eww.yuck"
     fi
 
-    # The bar's colour. b-wallpaper writes it, so a new wallpaper can repaint it;
-    # unset still leaves the file, empty, because eww.scss imports it.
-    if hooked "$I3/eww/eww.scss" "color.local.scss"; then
-        bar_scss="$I3/eww/color.local.scss"
-        if [[ -z "$BLE_BAR_COLOR" ]]; then
-            write_gen "$bar_scss" <<'EOF'
-// Written by best-linux-environment — settings.local sets no BLE_BAR_COLOR, so
-// the bar keeps eww.scss's own colour. The file stays: eww.scss imports it.
-EOF
-        elif [[ "$DRY_RUN" == true ]]; then
-            printf '%s  would paint:%s the top bar %s\n' "$C_DIM" "$C_OFF" "$BLE_BAR_COLOR"
-        else
-            before="$(cat "$bar_scss" 2>/dev/null || true)"
-            if bash "$BLE_ROOT/wallpapers/b-wallpaper" bar "$BLE_BAR_COLOR"; then
-                [[ "$before" == "$(cat "$bar_scss")" ]] \
-                    && skip "Top bar colour already $BLE_BAR_COLOR." \
-                    || ok "Top bar colour: $BLE_BAR_COLOR."
-            else
-                warn "Could not paint the top bar $BLE_BAR_COLOR."
-            fi
-        fi
+    # The bar's colour is fixed in eww.scss now (BLE_BAR_COLOR is gone). Drop the
+    # file it used to write, once eww.scss no longer imports it.
+    if [[ -f "$I3/eww/eww.scss" ]] && ! grep -Fq "color.local.scss" "$I3/eww/eww.scss"; then
+        drop_gen "$I3/eww/color.local.scss" "~/.i3rc/eww/eww.scss"
     fi
 
     # The current workspace on the bar, in the focused window's colour, and the

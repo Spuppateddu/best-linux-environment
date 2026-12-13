@@ -375,34 +375,22 @@ eww_repo() {
     printf '@import "color.local.scss";\n@import "focus.local.scss";\n' > "$HOME/.i3rc/eww/eww.scss"
 }
 
-@test "95-settings: BLE_BAR_COLOR=#rrggbb paints the top bar" {
-    eww_repo
-    run_settings 'BLE_BAR_COLOR=#3C3836'
-    [ "$status" -eq 0 ]
-    grep -qx '.bar { background: rgba(60, 56, 54, 0.94); }' "$HOME/.i3rc/eww/color.local.scss"
-}
-
-@test "95-settings: BLE_BAR_COLOR=wallpaper leaves the bar following the wallpaper" {
-    eww_repo
-    run_settings BLE_BAR_COLOR=auto
-    [ "$status" -eq 0 ]
-    grep -qx '// mode: wallpaper' "$HOME/.i3rc/eww/color.local.scss"
-}
-
-@test "95-settings: no BLE_BAR_COLOR leaves an empty import, so eww.scss decides" {
-    eww_repo
+@test "95-settings: BLE_BAR_COLOR is gone: warned about, and the old file is dropped" {
+    mkdir -p "$HOME/.i3rc/eww"
+    printf '@import "focus.local.scss";\n' > "$HOME/.i3rc/eww/eww.scss"
     echo '.bar { background: red; }' > "$HOME/.i3rc/eww/color.local.scss"
+    run_settings BLE_BAR_COLOR=wallpaper
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"'BLE_BAR_COLOR' is no longer read"* ]]
+    [ ! -e "$HOME/.i3rc/eww/color.local.scss" ]
+}
+
+@test "95-settings: an older eww.scss that still imports color.local.scss keeps the file" {
+    eww_repo
+    echo '// old' > "$HOME/.i3rc/eww/color.local.scss"
     run_settings BLE_EDITOR=vim
     [ "$status" -eq 0 ]
-    ! grep -q 'background' "$HOME/.i3rc/eww/color.local.scss"
-}
-
-@test "95-settings: a BLE_BAR_COLOR that is not a colour is warned about and ignored" {
-    eww_repo
-    run_settings BLE_BAR_COLOR=red
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"is not wallpaper or a #rrggbb colour"* ]]
-    ! grep -q 'background' "$HOME/.i3rc/eww/color.local.scss"
+    [ -e "$HOME/.i3rc/eww/color.local.scss" ]
 }
 
 # bar_text_repo  — a ~/.i3rc/eww whose eww.yuck reads bar-text.local.

@@ -94,16 +94,6 @@ BLE_FIREFOX_TITLEBAR=false
 # decides — one per monitor.
 BLE_I3_BAR=all
 
-# Its colour:
-#
-#   wallpaper  the colour of the wallpaper just under the bar, so the two blend.
-#              Follows every new wallpaper ($mod+Shift+w and the 5-minute cycle).
-#   #rrggbb    one fixed colour, e.g. #3c3836.
-#
-# Text turns dark on a light bar. Lands in ~/.i3rc/eww/color.local.scss; the bar
-# changes at once. Comment the line out and eww.scss's own colour applies.
-BLE_BAR_COLOR=wallpaper
-
 # A text of your own, right after the last workspace number. Empty shows nothing.
 # Quote it to keep a '#'. Lands in ~/.i3rc/eww/bar-text.local; the bar picks it
 # up within 5 seconds.
