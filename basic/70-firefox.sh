@@ -84,6 +84,59 @@ else
     run sudo snap remove firefox || warn "Could not remove the Firefox snap."
 fi
 
+# ── 5. Default browser ───────────────────────────────────────────────────────
+# Links opened with xdg-open (Alacritty, yazi, any app) go to Firefox. With no
+# http entry in ~/.config/mimeapps.list, xdg-mime falls back to the system
+# order, where Chrome wins as soon as it is installed. So write the entries
+# ourselves, on every run, instead of only guarding them in google-chrome.sh.
+FF_DESKTOP="firefox.desktop"
+FF_MIMES=(x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml)
+APPS_DIR="${BLE_APPS_DIR:-/usr/share/applications}"
+if ! has_cmd xdg-mime; then
+    warn "xdg-mime not found (xdg-utils) — default browser left as it is."
+elif [[ ! -f "$APPS_DIR/$FF_DESKTOP" ]]; then
+    warn "$FF_DESKTOP is not installed — default browser left as it is."
+else
+    WRONG=()
+    for m in "${FF_MIMES[@]}"; do
+        [[ "$(xdg-mime query default "$m" 2>/dev/null)" == "$FF_DESKTOP" ]] || WRONG+=("$m")
+    done
+    if [[ ${#WRONG[@]} -eq 0 ]]; then
+        skip "Firefox is already the default browser."
+    elif [[ "$DRY_RUN" == true ]]; then
+        printf '%s  would set:%s %s as default for %s\n' "$C_DIM" "$C_OFF" "$FF_DESKTOP" "${WRONG[*]}"
+    else
+        step "Making Firefox the default browser"
+        # One call: each one rewrites ~/.config/mimeapps.list.
+        if xdg-mime default "$FF_DESKTOP" "${WRONG[@]}" 2>/dev/null; then
+            ok "xdg-open now opens links in Firefox."
+        else
+            warn "xdg-mime refused — ~/.config/mimeapps.list left as it is."
+        fi
+    fi
+fi
+
+# x-www-browser / gnome-www-browser: in "auto" mode the highest priority wins,
+# and Chrome's is higher. A manual --set survives Chrome's upgrades.
+FF_BIN="/usr/bin/firefox"
+if has_cmd update-alternatives && [[ -x "$FF_BIN" ]]; then
+    for alt in x-www-browser gnome-www-browser; do
+        q="$(update-alternatives --query "$alt" 2>/dev/null || true)"
+        grep -qx "Alternative: $FF_BIN" <<<"$q" || continue
+        if grep -qx "Value: $FF_BIN" <<<"$q"; then
+            skip "$alt already points to Firefox."
+        elif [[ "$DRY_RUN" == true ]]; then
+            printf '%s  would run:%s sudo update-alternatives --set %s %s\n' "$C_DIM" "$C_OFF" "$alt" "$FF_BIN"
+        elif ! can_sudo; then
+            warn "sudo unavailable — $alt left as it is."
+        else
+            sudo update-alternatives --set "$alt" "$FF_BIN" >/dev/null \
+                && ok "$alt now points to Firefox." \
+                || warn "Could not point $alt to Firefox."
+        fi
+    done
+fi
+
 # Report the wiring rather than doing it, so a run that installed the browser
 # but never reached the config repo doesn't look complete (as in 52-alacritty.sh).
 repo="$HOME/.firefox"
