@@ -897,8 +897,10 @@ EOF
     # GTK: menus hover, selected rows and selected text in the focused colour
     # (cat_accent is what gtk.css and retro.css paint them with; the theme_*
     # pair is what GTK3 apps on the stock theme use); a row under the mouse
-    # that is not selected gets the unfocused one, faintly. A running app
-    # keeps its old CSS.
+    # that is not selected gets the unfocused one. GTK3's file dialog ("open
+    # file" in a browser) is a treeview beside a placessidebar, and Adwaita has
+    # its blue hard-coded there, so those are named. A running app keeps its
+    # old CSS.
     for gtk_dir in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"; do
         hooked "$gtk_dir/gtk.css" "focus.local.css" || continue
         write_gen "$gtk_dir/focus.local.css" <<EOF
@@ -909,9 +911,12 @@ EOF
 @define-color theme_selected_bg_color $focus_hex;
 @define-color theme_selected_fg_color $focus_text;
 selection { background-color: $focus_hex; color: $focus_text; }
+treeview.view:selected,
+placessidebar row:selected { background-color: $focus_hex; color: $focus_text; }
 listview > row:hover:not(:selected),
 .navigation-sidebar > row:hover:not(:selected),
-treeview.view:hover:not(:selected) { background-color: alpha($second_hex, 0.35); }
+placessidebar row:hover:not(:selected),
+treeview.view:hover:not(:selected) { background-color: $second_hex; color: $second_text; }
 EOF
     done
 

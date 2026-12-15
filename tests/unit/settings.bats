@@ -678,7 +678,7 @@ fake_xinput() {
     [[ "$output" == *"does not load userChrome.settings.local.css"* ]]
 }
 
-@test "95-settings: GTK selections focused, a hovered row faintly unfocused" {
+@test "95-settings: GTK selections focused, a hovered row unfocused, the GTK3 file dialog too" {
     mkdir -p "$HOME/.config/gtk-4.0"
     echo '@import url("focus.local.css");' > "$HOME/.config/gtk-4.0/gtk.css"
     run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
@@ -686,7 +686,8 @@ fake_xinput() {
     f="$HOME/.config/gtk-4.0/focus.local.css"
     grep -qx '@define-color theme_selected_bg_color #0f3d7c;' "$f"
     grep -qx 'selection { background-color: #0f3d7c; color: #ffffff; }' "$f"
-    grep -q 'background-color: alpha(#d7af00, 0.35)' "$f"
+    grep -A1 -x 'treeview.view:selected,' "$f" | grep -qF '{ background-color: #0f3d7c; color: #ffffff; }'
+    grep -qx 'treeview.view:hover:not(:selected) { background-color: #d7af00; color: #1d2021; }' "$f"
 }
 
 @test "95-settings: yazi's block is added once, replaced on a change, and the rest kept" {
