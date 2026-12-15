@@ -12,6 +12,28 @@ Run `git status` in each. Commit the ones with changes, each with its own messag
 following the global commit rules. Push only if my latest message says "push" (see the
 global rules). Tell me which repos you touched.
 
+## Aliases, settings and style live here, never in the home files
+
+I want all my shell configuration in this folder, in one place. So never add an alias, a
+function, a variable or a colour by hand to `~/.bashrc`, `~/.zshrc`, `~/.bash_aliases` or
+`~/.profile`, and don't make a personal command as a loose link in `~/.local/bin`.
+
+| What | Where |
+|---|---|
+| An alias or function of mine (the default place) | `aliases.local` (git-ignored, this PC) |
+| An alias that every PC must get, with nothing private in it | `aliases` (tracked in git) |
+| Colours, editor, style and other settings | `settings.local` |
+| Font sizes | `fonts.local` |
+| An app, a system setting, a new feature | a module in `basic/` or `advanced/` |
+
+- After editing a `.local` file run `b-apply` (from a script: `bash basic/95-settings.sh`): the
+  shells read a generated copy, so without it a new alias does not exist.
+- Never edit the generated files (`~/.bash/bash-ble.local`, `~/.zsh/zsh-ble.local`): every run
+  rewrites them.
+- A long script can stay in its own repo. Its alias goes here and points to it.
+- Lines that this repo or an app's installer writes in the home files are fine.
+- If you find an alias of mine in a home file, move it here and tell me.
+
 ## `./setup.sh` is the command that must always work
 
 When I update or change this machine by hand (install, remove, reconfigure), I always run
