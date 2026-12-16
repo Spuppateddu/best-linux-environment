@@ -219,7 +219,8 @@ if [[ -n "${DISPLAY:-}" ]] && has_cmd i3-msg && i3-msg -t get_version >/dev/null
         fi
     fi
     if [[ "$CHANGED_DUNST" == true ]] && has_cmd dunstctl; then
-        dunstctl reload "$I3/dunst/dunstrc" "$I3/dunst/size.local.conf" >/dev/null 2>&1 \
+        # No paths: it re-reads the ones i3 started it with, the frame colour too.
+        dunstctl reload >/dev/null 2>&1 \
             && ok "dunst reloaded." || skip "No dunst running to reload."
     fi
 fi

@@ -920,7 +920,8 @@ treeview.view:hover:not(:selected) { background-color: $second_hex; color: $seco
 EOF
     done
 
-    # Notifications: a drop-in dunst reads after its dunstrc. Normal ones framed
+    # Notifications: a drop-in for dunst. `-config` turns drop-ins off, so the i3
+    # config names this file on dunst's line. Normal ones framed
     # focused, low ones unfocused; critical stays red.
     if [[ -f "$HOME/.config/dunst/dunstrc" ]]; then
         write_gen "$HOME/.config/dunst/dunstrc.d/50-focus.local.conf" <<EOF
