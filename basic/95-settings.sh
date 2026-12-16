@@ -861,7 +861,8 @@ else
     # fill of the volume bar (eww.scss stripes it past 100% and muted) and of the
     # media progress bar under the title. The window
     # counter and your text sit on one chip: the primary colour behind, all
-    # the text on it in the secondary one. No neutral fallback: a pair that does
+    # the text on it in the secondary one, and the two swapped on a monitor
+    # without the focus (.unfocused, set by eww.yuck). No neutral fallback: a pair that does
     # not read on each other is the user's pick.
     # A running eww does not see a changed import: section 8 reloads it.
     if hooked "$I3/eww/eww.scss" "focus.local.scss"; then
@@ -877,6 +878,8 @@ else
 .chip.first { background: #${chip_bg}; }
 .chip.second { background: #${chip_bg}; }
 .chip.second .sep { color: #${chip_fg}; }
+.unfocused .chip.first, .unfocused .chip.second { background: #${chip_fg}; }
+.unfocused .chip label, .unfocused .chip.second .sep { color: #${chip_bg}; }
 .volbar highlight { background-color: #$(color_hex "$BLE_I3_BORDER_COLOR"); }
 .pbar progress { background-color: #${focus_c}; }
 EOF

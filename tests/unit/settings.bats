@@ -442,6 +442,9 @@ bar_text_repo() {
     grep -qx '.wincount .all { color: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
     grep -qx '.chip.second .sep { color: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
     grep -qx '.bartext { color: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
+    # A monitor without the focus: the same two colours, swapped.
+    grep -qx '.unfocused .chip.first, .unfocused .chip.second { background: #c39e45; }' "$HOME/.i3rc/eww/focus.local.scss"
+    grep -qx '.unfocused .chip label, .unfocused .chip.second .sep { color: #0d407f; }' "$HOME/.i3rc/eww/focus.local.scss"
 }
 
 @test "95-settings: the bar's volume fill takes the focused colour" {
