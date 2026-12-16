@@ -247,6 +247,39 @@ cover_hup() {
     [ "$(cat "$FAKE_LOG")" = 'i3-msg [con_id=7] scratchpad show, floating disable, unmark _b-cover-55' ]
 }
 
+@test "cover: in the layer desktop the cover takes the window's layer and pin" {
+    workspaces "3"
+    cover_tree
+    jq '.nodes[0].nodes[0] += {sticky: true, marks: ["layer2_7", "layer4_99"]}' "$FAKE_TREE" > "$FAKE_TREE.new"
+    mv "$FAKE_TREE.new" "$FAKE_TREE"
+    fake_alacritty
+    run "$REPO/blank-screen/b-blank" window
+    [ "$status" -eq 0 ]
+    grep -q '^i3-msg \[con_id=7\] unmark layer2_7; \[con_id=9\] mark --add layer2_9; \[con_id=9\] sticky enable; \[con_id=9\] border pixel 4; \[con_id=7\] swap ' "$FAKE_LOG"
+}
+
+@test "cover: the window comes back in the layer its cover was sent to" {
+    workspaces "3"
+    local tree="$BATS_TEST_TMPDIR/tree.json"
+    echo '{"nodes":[{"type":"workspace","name":"3","nodes":[{"id":9,"focused":true,"marks":["layer3_9"],"border":"pixel","current_border_width":3,"window_properties":{"class":"b-blank-cover","instance":"b-blank-cover-55"}}]},
+        {"type":"workspace","name":"__i3_scratch","nodes":[{"id":7,"marks":["_b-cover-55"],"window_properties":{"class":"Alacritty","instance":"Alacritty"}}]}]}' > "$tree"
+    fake_tree "$tree"
+    run "$REPO/blank-screen/b-blank" window
+    [ "$status" -eq 0 ]
+    grep -q '^i3-msg \[con_id=9\] unmark layer3_9; \[con_id=7\] mark --add layer3_7; \[con_id=7\] border pixel 3; \[con_id=7\] swap ' "$FAKE_LOG"
+}
+
+@test "cover: on an empty layer, \$mod+z leaves layers.py's focus holder alone" {
+    workspaces "3"
+    cover_tree
+    jq '.nodes[0].nodes[0].window_properties.class = "i3rc-layer-void"' "$FAKE_TREE" > "$FAKE_TREE.new"
+    mv "$FAKE_TREE.new" "$FAKE_TREE"
+    fake_alacritty
+    run "$REPO/blank-screen/b-blank" window
+    [ "$status" -eq 0 ]
+    [ ! -e "$FAKE_LOG.alacritty" ]
+}
+
 @test "cover: the module binds \$mod+z to cover one window" {
     mkdir -p "$HOME/.i3rc"
     local copy="$BATS_TEST_TMPDIR/repo"

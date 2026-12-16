@@ -14,6 +14,8 @@ COVER_CLASS="b-blank-cover"
 COVER_MARK="_b-cover-"
 # A cover's title until it is hidden: the only one 10-blank-screen.local's scratchpad rule matches.
 COVER_NEW_TITLE="b-blank-new"
+# layers.py's invisible focus holder on an empty layer: nothing to cover.
+VOID_CLASS="i3rc-layer-void"
 # Inside the label: blank until $2 exists, then $1 bottom-right, redrawn on resize; keys do nothing.
 # shellcheck disable=SC2016
 LABEL_SH='trap "" INT QUIT TSTP; stty -echo -icanon 2>/dev/null; printf "\e[?25l"; t="$1"
@@ -78,6 +80,20 @@ border_of() {
     i3-msg -t get_tree | jq -r --arg v "$1" '[.. | objects | select(.id? == ($v | tonumber))
         | if .border == "none" then "border none" else "border \(.border) \(.current_border_width)" end][0]
         // "border pixel 3"'
+}
+
+# i3 commands, each ending in "; ", that hand con $1's layer (mark layerN_<con id>, i3rc's
+# layers.py) and its pin (sticky) to con $2. $1 keeps no layer mark: if it comes back on its
+# own, it joins the active layer. Without a layer mark and a pin: nothing.
+hand_over() {
+    i3-msg -t get_tree | jq -r --arg a "$1" --arg b "$2" '
+        def con($id): [.. | objects | select(.id? == ($id | tonumber))][0] // {};
+        def layers($id): (con($id).marks // [])[] | select(test("^layer[1-9]_" + $id + "$"));
+        ([layers($b) | "[con_id=\($b)] unmark \(.); "]
+        + [layers($a) | "[con_id=\($a)] unmark \(.); [con_id=\($b)] mark --add \(.[:7])\($b); "]
+        + (if (con($a).sticky // false) != (con($b).sticky // false)
+           then ["[con_id=\($b)] sticky \(if con($a).sticky then "enable" else "disable" end); "]
+           else [] end)) | add // ""'
 }
 
 in_scratchpad() {
@@ -182,7 +198,7 @@ cover_off() {
     done
     # The same border first: a floating window whose border changes grows or shrinks.
     # One command list, so one redraw: the window just goes, its spot and size stay.
-    i3 "[con_id=$cover] $(border_of "$id"); [con_id=$id] swap container with con_id $cover; [con_id=$id] mark --add $COVER_MARK$key; [con_id=$cover] focus"
+    i3 "$(hand_over "$id" "$cover")[con_id=$cover] $(border_of "$id"); [con_id=$id] swap container with con_id $cover; [con_id=$id] mark --add $COVER_MARK$key; [con_id=$cover] focus"
 }
 
 # Puts the window of cover KEY back in the cover's spot, and closes the cover.
@@ -192,7 +208,7 @@ cover_on() {
     cover="$(find_con '.window_properties.instance == $v' "$COVER_CLASS-$1")"
     if [[ -n "$real" && -n "$cover" ]]; then
         # Unmarked first: the cover, once killed, looks for the mark to bring the window back.
-        i3 "[con_id=$real] $(border_of "$cover"); [con_id=$real] swap container with con_id $cover; [con_id=$real] unmark $mark, focus; [con_id=$cover] kill"
+        i3 "$(hand_over "$cover" "$real")[con_id=$real] $(border_of "$cover"); [con_id=$real] swap container with con_id $cover; [con_id=$real] unmark $mark, focus; [con_id=$cover] kill"
     elif [[ -n "$real" ]]; then
         i3 "[con_id=$real] scratchpad show, floating disable, unmark $mark"
     elif [[ -n "$cover" ]]; then
@@ -214,7 +230,7 @@ cover_toggle() {
         cover_on "${inst#"$COVER_CLASS-"}"
     elif [[ "$mark" != "-" ]]; then
         cover_on "${mark#"$COVER_MARK"}"
-    elif [[ "$class" != "$LABEL_CLASS" ]]; then
+    elif [[ "$class" != "$LABEL_CLASS" && "$class" != "$VOID_CLASS" ]]; then
         cover_off "$id" "$(jq -r '.name // ""' <<<"$node")"
     fi
 }

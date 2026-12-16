@@ -1003,6 +1003,8 @@ repos install into it, and fonts before the tools that render them. Items marked
    when `$mod+x` turns the whole workspace off). `$mod+z` on that cover puts the window
    back. Closing the cover with `$mod+q` closes the hidden window too, in one press
    (a window that asks to save first comes back, so you can answer).
+   In the layer desktop the cover takes the window's layer and pin, so it stays in that
+   layer and moves like the window; sent to another layer, the window comes back there.
 21. **`64-lock-screen`** *(desktop)* — `b-lock`, linked into `~/.local/bin`, shows
    `wallpapers/default.jpg`, the login screen's picture, on the lock screen, with a
    sunken gruvbox well in the middle of each monitor. It draws that picture with
