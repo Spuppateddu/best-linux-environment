@@ -55,7 +55,7 @@ run_settings() {
 @test "95-settings: a server rolls both colours too, so tmux is coloured" {
     mkdir -p "$HOME/.tmuxrc"
     echo 'source-file -q "$HOME/.tmuxrc/colors.local.conf"' > "$HOME/.tmuxrc/config"
-    BLE_PROFILE=server run_settings BLE_EDITOR=vim
+    BLE_PROFILE=server run_settings BLE_BROWSER_CLEAN_DAYS=7
     [ "$status" -eq 0 ]
     grep -q '^BLE_PRIMARY_COLOR=' "$BATS_TEST_TMPDIR/settings.local"
     grep -q '^BLE_SECONDARY_COLOR=' "$BATS_TEST_TMPDIR/settings.local"
@@ -261,7 +261,7 @@ EOS
 
 @test "95-settings: b-apply re-applies settings, aliases and fonts, and replaces b-alias" {
     mkdir -p "$HOME/.bash"; touch "$HOME/.bash/bashrc"
-    run_settings BLE_EDITOR=vim
+    run_settings BLE_BROWSER_CLEAN_DAYS=7
     [ "$status" -eq 0 ]
     gen="$HOME/.bash/bash-ble.local"
     grep -q '^b-apply() {' "$gen"
@@ -275,22 +275,22 @@ example() { printf '%s\n' "$@" > "$BATS_TEST_TMPDIR/settings.local.example"; }
 
 @test "95-settings: a key new in the example is added to settings.local, with its comments" {
     example '# ── The i3 desktop' '# How i3 lays out windows.' 'BLE_I3_DESKTOP=floating' '' \
-            '# The editor.' 'BLE_EDITOR=vim'
-    run_settings BLE_EDITOR=nano
+            '# The browsers.' 'BLE_BROWSER_CLEAN_DAYS=7'
+    run_settings BLE_BROWSER_CLEAN_DAYS=31
     [ "$status" -eq 0 ]
     f="$BATS_TEST_TMPDIR/settings.local"
     grep -qx '# How i3 lays out windows.' "$f"
     grep -qx 'BLE_I3_DESKTOP=floating' "$f"
-    [ "$(grep -c '^BLE_EDITOR=' "$f")" -eq 1 ]
-    grep -qx 'BLE_EDITOR=nano' "$f"
+    [ "$(grep -c '^BLE_BROWSER_CLEAN_DAYS=' "$f")" -eq 1 ]
+    grep -qx 'BLE_BROWSER_CLEAN_DAYS=31' "$f"
 }
 
 @test "95-settings: a paragraph with two keys adds only the missing one" {
-    example '# The title bars.' 'BLE_I3_TITLEBAR=false' 'BLE_FIREFOX_TITLEBAR=false'
+    example '# Two keys.' 'BLE_I3_TITLEBAR=false' 'BLE_I3_BAR=all'
     run_settings BLE_I3_TITLEBAR=true
     [ "$status" -eq 0 ]
     f="$BATS_TEST_TMPDIR/settings.local"
-    grep -qx 'BLE_FIREFOX_TITLEBAR=false' "$f"
+    grep -qx 'BLE_I3_BAR=all' "$f"
     [ "$(grep -c '^BLE_I3_TITLEBAR=' "$f")" -eq 1 ]
 }
 
@@ -303,14 +303,14 @@ example() { printf '%s\n' "$@" > "$BATS_TEST_TMPDIR/settings.local.example"; }
 
 @test "95-settings: keys commented out in the example are never added" {
     example '#BLE_GIT_NAME=Your Name'
-    run_settings BLE_EDITOR=vim
+    run_settings BLE_BROWSER_CLEAN_DAYS=7
     [ "$status" -eq 0 ]
     ! grep -q 'BLE_GIT_NAME' "$BATS_TEST_TMPDIR/settings.local"
 }
 
 @test "95-settings: a second run adds nothing more" {
-    example '# The editor.' 'BLE_EDITOR=vim' '' 'BLE_I3_BAR=all'
-    run_settings BLE_EDITOR=vim
+    example '# The browsers.' 'BLE_BROWSER_CLEAN_DAYS=7' '' 'BLE_I3_BAR=all'
+    run_settings BLE_BROWSER_CLEAN_DAYS=7
     f="$BATS_TEST_TMPDIR/settings.local"
     cp "$f" "$BATS_TEST_TMPDIR/after-first"
     BLE_SETTINGS_LOCAL="$f" BLE_ALIASES_LOCAL="$BATS_TEST_TMPDIR/aliases.local" \
@@ -322,7 +322,7 @@ example() { printf '%s\n' "$@" > "$BATS_TEST_TMPDIR/settings.local.example"; }
 
 @test "95-settings: --dry-run only says what it would add" {
     example 'BLE_I3_BAR=all'
-    printf 'BLE_EDITOR=vim\n' > "$BATS_TEST_TMPDIR/settings.local"
+    printf 'BLE_BROWSER_CLEAN_DAYS=7\n' > "$BATS_TEST_TMPDIR/settings.local"
     mkdir -p "$HOME/.i3rc"; echo 'include ~/.i3rc/*.local' > "$HOME/.i3rc/config"
     DRY_RUN=true BLE_SETTINGS_LOCAL="$BATS_TEST_TMPDIR/settings.local" \
     BLE_ALIASES_LOCAL="$BATS_TEST_TMPDIR/aliases.local" \
@@ -348,7 +348,7 @@ alacritty_repo() {
 @test "95-settings: no BLE_TERMINAL_OPACITY drops the file, so the theme decides" {
     alacritty_repo
     echo 'opacity = 0.5' > "$HOME/.alacritty/opacity.local.toml"
-    run_settings BLE_EDITOR=vim
+    run_settings BLE_BROWSER_CLEAN_DAYS=7
     [ "$status" -eq 0 ]
     [ ! -e "$HOME/.alacritty/opacity.local.toml" ]
 }
@@ -388,7 +388,7 @@ eww_repo() {
 @test "95-settings: an older eww.scss that still imports color.local.scss keeps the file" {
     eww_repo
     echo '// old' > "$HOME/.i3rc/eww/color.local.scss"
-    run_settings BLE_EDITOR=vim
+    run_settings BLE_BROWSER_CLEAN_DAYS=7
     [ "$status" -eq 0 ]
     [ -e "$HOME/.i3rc/eww/color.local.scss" ]
 }
@@ -552,7 +552,7 @@ fake_xinput() {
     fake_xinput
     run_settings BLE_TRACKPAD_SPEED=1
     : > "$FAKE_LOG"
-    run_settings BLE_EDITOR=vim
+    run_settings BLE_BROWSER_CLEAN_DAYS=7
     [ "$status" -eq 0 ]
     [ ! -e "$BLE_XORG_CONF_DIR/60-ble-trackpad-speed.conf" ]
     grep -qx 'xinput set-prop 11 libinput Accel Speed 0' "$FAKE_LOG"
@@ -585,7 +585,7 @@ fake_xinput() {
 @test "95-settings: bash loads the tracked aliases file, then aliases.local" {
     mkdir -p "$HOME/.bash"; touch "$HOME/.bash/bashrc"
     echo "alias ll='ls -l'" > "$BATS_TEST_TMPDIR/aliases.local"
-    run_settings BLE_EDITOR=vim
+    run_settings BLE_BROWSER_CLEAN_DAYS=7
     [ "$status" -eq 0 ]
     gen="$HOME/.bash/bash-ble.local"
     shared="$(grep -n "\. $REPO/aliases\$" "$gen" | cut -d: -f1)"
@@ -607,16 +607,25 @@ fake_xinput() {
     [[ "$output" == *"after: /"* ]]
 }
 
+@test "95-settings: the editor is always vim, and BLE_EDITOR is no longer read" {
+    mkdir -p "$HOME/.bash"; touch "$HOME/.bash/bashrc"
+    run_settings BLE_EDITOR=nano
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"'BLE_EDITOR' is no longer read"* ]]
+    grep -qx 'export EDITOR=vim' "$HOME/.bash/bash-ble.local"
+    grep -qx 'export VISUAL=vim' "$HOME/.bash/bash-ble.local"
+}
+
 @test "95-settings: ~/.bashrc says where aliases go, once" {
     mkdir -p "$HOME/.bash"; touch "$HOME/.bash/bashrc" "$HOME/.bashrc"
-    run_settings BLE_EDITOR=vim
-    run_settings BLE_EDITOR=vim
+    run_settings BLE_BROWSER_CLEAN_DAYS=7
+    run_settings BLE_BROWSER_CLEAN_DAYS=7
     [ "$(grep -c 'best-linux-environment: aliases go in' "$HOME/.bashrc")" -eq 1 ]
 }
 
 @test "95-settings: a missing aliases.local is created empty" {
     rm -f "$BATS_TEST_TMPDIR/aliases.local"
-    run_settings BLE_EDITOR=vim
+    run_settings BLE_BROWSER_CLEAN_DAYS=7
     [ "$status" -eq 0 ]
     [ -f "$BATS_TEST_TMPDIR/aliases.local" ] && [ ! -s "$BATS_TEST_TMPDIR/aliases.local" ]
 }
@@ -647,15 +656,35 @@ fake_xinput() {
 @test "95-settings: Firefox selects in the focused colour, highlights all in the unfocused one" {
     mkdir -p "$HOME/.firefox"
     echo 'cat user.settings.local.js' > "$HOME/.firefox/install.sh"
-    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178 BLE_FIREFOX_TITLEBAR=false
+    run_settings 'BLE_PRIMARY_COLOR=#0f3d7c' BLE_SECONDARY_COLOR=178
     [ "$status" -eq 0 ]
     f="$HOME/.firefox/user.settings.local.js"
-    grep -qx 'user_pref("browser.tabs.inTitlebar", 1);' "$f"
     grep -qx 'user_pref("ui.highlight", "#0f3d7c");' "$f"
     grep -qx 'user_pref("ui.highlighttext", "#ffffff");' "$f"
     # The current match one step off the selection, or Firefox inverts it.
     grep -qx 'user_pref("ui.textSelectAttentionBackground", "#0f3d7b");' "$f"
     grep -qx 'user_pref("ui.textHighlightBackground", "#d7af00");' "$f"
+}
+
+@test "95-settings: BLE_FIREFOX_TITLEBAR is gone: warned about, and no pref written" {
+    mkdir -p "$HOME/.firefox"
+    echo 'cat user.settings.local.js' > "$HOME/.firefox/install.sh"
+    run_settings BLE_FIREFOX_TITLEBAR=false BLE_FIREFOX_TOOLBAR=true
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"'BLE_FIREFOX_TITLEBAR' is no longer read"* ]]
+    ! grep -q 'inTitlebar' "$HOME/.firefox/user.settings.local.js"
+}
+
+@test "95-settings: BLE_FIREFOX_TOOLBAR starts Firefox with the top bar shown or folded" {
+    mkdir -p "$HOME/.firefox"
+    echo 'cat user.settings.local.js' > "$HOME/.firefox/install.sh"
+    f="$HOME/.firefox/user.settings.local.js"
+    run_settings BLE_FIREFOX_TOOLBAR=true
+    [ "$status" -eq 0 ]
+    grep -qx 'user_pref("browser.toolbars.bookmarks.visibility", "always");' "$f"
+    run_settings BLE_FIREFOX_TOOLBAR=no
+    [ "$status" -eq 0 ]
+    grep -qx 'user_pref("browser.toolbars.bookmarks.visibility", "never");' "$f"
 }
 
 @test "95-settings: Firefox's selected tab takes the focused colour, and follows a change" {

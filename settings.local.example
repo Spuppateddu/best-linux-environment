@@ -61,26 +61,28 @@
 # read: delete them and set the two above.
 
 
-# ── The title bars ───────────────────────────────────────────────────────────
-# Two bars can sit above a window here: the one i3 draws, and the one the app
-# draws itself. Both can go, and each has its own key.
+# ── The title bar ────────────────────────────────────────────────────────────
+# The bar above every window, Firefox included: i3 draws it, so one key decides
+# for all of them.
 #
 #   BLE_I3_TITLEBAR        i3's bar, the one with the window name in it. false
 #                          keeps the border (3px, 4px when focused — still
 #                          your mouse resize handle) and drops only the bar, in
-#                          both desktops. You then move a window with
+#                          every desktop: floating, tiling and layers. You then move a window with
 #                          $mod+left-drag rather than by grabbing the bar.
 #                          Lands in ~/.i3rc/00-no-titlebar.local.
-#   BLE_FIREFOX_TITLEBAR   the strip Firefox draws above its own tabs. false
-#                          puts the tabs up there instead — Firefox's own way
-#                          of having no title bar. Lands in
-#                          ~/.firefox/user.settings.local.js as
-#                          browser.tabs.inTitlebar. Restart Firefox to see it.
 #
-# true on either key puts that bar back; comment the line out and the app keeps
-# whatever its own config repo ships.
+# true puts the bar back; comment the line out and i3 keeps whatever its own
+# config repo ships.
 BLE_I3_TITLEBAR=false
-BLE_FIREFOX_TITLEBAR=false
+
+
+# ── Firefox's top bar ────────────────────────────────────────────────────────
+# Whether Firefox starts with its top bar (tabs and address bar) shown: true
+# shows it, false starts with it folded away. Ctrl+Shift+B still flips it, until
+# you close Firefox. Lands in ~/.firefox/user.settings.local.js as
+# browser.toolbars.bookmarks.visibility. Restart Firefox to see it.
+BLE_FIREFOX_TOOLBAR=true
 
 
 # ── The top bar ──────────────────────────────────────────────────────────────
@@ -142,11 +144,6 @@ BLE_IDLE_POWEROFF=true
 # at boot; 'b-browser-clean' says when the next one is due, 'b-browser-clean
 # now' cleans at once. A whole number, 1 or more; commented out = 7.
 BLE_BROWSER_CLEAN_DAYS=7
-
-
-# ── The editor ───────────────────────────────────────────────────────────────
-# $EDITOR and $VISUAL in both shells, and git's core.editor.
-BLE_EDITOR=vim
 
 
 # ── Git identity ─────────────────────────────────────────────────────────────

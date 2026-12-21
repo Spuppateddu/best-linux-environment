@@ -297,11 +297,10 @@ shell_file() {
     fi
     printf '\n'
 
-    printf '# ── environment (settings.local) ──────────────────────────────────────────────\n'
-    if [[ -n "$BLE_EDITOR" ]]; then
-        printf 'export EDITOR=%q\n' "$BLE_EDITOR"
-        printf 'export VISUAL=%q\n' "$BLE_EDITOR"
-    fi
+    printf '# ── environment ───────────────────────────────────────────────────────────────\n'
+    # Always vim, not a key: without these, Ubuntu's own default is nano.
+    printf 'export EDITOR=vim\n'
+    printf 'export VISUAL=vim\n'
     if [[ -n "$F_HEX" && -n "$S_HEX" ]]; then
         # fzf (Ctrl-R, Ctrl-T, vim's :Files, yazi's z): the picked row and the
         # pointer in i3's focused colour, the matched letters and the prompt in
@@ -322,8 +321,6 @@ shell_file() {
         printf '    export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/lazygit/focus.local.yml"\n'
         printf 'fi\n'
     fi
-    [[ -z "$BLE_EDITOR$F_HEX" ]] && \
-        printf '# Nothing set in settings.local — nothing exported.\n'
     printf '\n'
 
     printf '# ── your aliases (aliases, then aliases.local) ────────────────────────────────\n'
@@ -973,7 +970,7 @@ EOF
     fi
 fi
 
-# ── 6. Firefox: its own title bar, its selection colours, its selected tab ──
+# ── 6. Firefox: its top bar, its selection colours, its selected tab ──
 # The repo's install.sh appends user.settings.local.js to user.js, where the
 # last pref wins — same trick fonts.local uses next door for the sizes.
 FF="$HOME/.firefox"
@@ -982,12 +979,12 @@ if [[ ! -d "$FF" ]]; then
     skip "${FF/#$HOME/\~} not cloned yet — no Firefox pref to set (./setup.sh clones it)."
 elif hooked "$FF/install.sh" "user.settings.local.js"; then
     FF_PREFS=""
-    if [[ -n "$BLE_FIREFOX_TITLEBAR" ]]; then
-        # 1 puts the tabs in the title bar, so Firefox draws none of its own; 0
-        # gives it back. i3 draws a title bar of its own either way.
-        [[ "$BLE_FIREFOX_TITLEBAR" == true ]] && IN_TITLEBAR=0 || IN_TITLEBAR=1
-        FF_PREFS+="// BLE_FIREFOX_TITLEBAR
-user_pref(\"browser.tabs.inTitlebar\", $IN_TITLEBAR);
+    if [[ -n "$BLE_FIREFOX_TOOLBAR" ]]; then
+        # The bookmarks bar is only a switch here: userChrome.css shows or folds
+        # the whole top bar from it, and Ctrl+Shift+B flips it.
+        [[ "$BLE_FIREFOX_TOOLBAR" == true ]] && TOOLBAR=always || TOOLBAR=never
+        FF_PREFS+="// BLE_FIREFOX_TOOLBAR
+user_pref(\"browser.toolbars.bookmarks.visibility\", \"$TOOLBAR\");
 "
     fi
     if [[ -n "$F_HEX" && -n "$S_HEX" ]]; then
@@ -1130,7 +1127,7 @@ else
     }
     git_assert user.name  "$BLE_GIT_NAME"
     git_assert user.email "$BLE_GIT_EMAIL"
-    git_assert core.editor "$BLE_EDITOR"
+    git_assert core.editor vim
 fi
 
 # ── 8. apply it to what is running ───────────────────────────────────────────

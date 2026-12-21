@@ -327,7 +327,7 @@ never the run.
 | `BLE_PRIMARY_COLOR` | the **primary** colour (0-255 or `#rrggbb`): the focused window's border and title bar in i3, the current folder in the prompt, the block cursor in the terminal | `~/.zsh/zsh-ble.local`, `~/.bash/bash-ble.local` (the path); `~/.alacritty/colors.local.toml` → `[colors.cursor]`; `~/.i3rc/06-colors.local` → `client.focused`; also the current workspace and your own text on the top bar, `~/.i3rc/eww/focus.local.scss` → `.ws.focused`, the chip behind the window counter and your text, `.chip.first`, `.chip.second` (all the text on it takes `BLE_SECONDARY_COLOR`; on a monitor without the focus the two swap, `.unfocused .chip`), the volume bar's fill, `.volbar highlight` (striped past 100% and when muted), and the fill of the media progress bar under the title, `.pbar progress`; the border and picked row of rofi (`$mod+space`, power menu), `~/.i3rc/rofi/focus.local.rasi`; GTK menu hover, `~/.config/gtk-{3,4}.0/focus.local.css`; the notification frame, `~/.config/dunst/dunstrc.d/50-focus.local.conf`; and tmux's current tab, active pane border, list highlight (prefix+s/w, copy-mode) and session name while prefix is held, `~/.tmuxrc/colors.local.conf` → `window-status-current-format`, `pane-active-border-style`, `mode-style`, `status-left`; and the important thing in every other app — see [Two colours, two levels](#two-colours-two-levels) |
 | `BLE_SECONDARY_COLOR` | the **secondary** colour (0-255 or `#rrggbb`): every other window's border and title bar in i3 (floating desktop only), `user@host` in the prompt | the same two shell files (`user@host`); `~/.i3rc/06-colors.local` → `client.unfocused`, `client.focused_inactive`; also rofi's prompt, `~/.i3rc/rofi/focus.local.rasi`; the frame of low notifications, `~/.config/dunst/dunstrc.d/50-focus.local.conf`; tmux's session name, `~/.tmuxrc/colors.local.conf` → `status-left`; and all the text on the chip behind the bar's window counter and your text, `~/.i3rc/eww/focus.local.scss` → `.bartext`, `.wincount .vis`, `.wincount .all`, `.chip.second .sep` (no neutral fallback: if the two colours don't read on each other, that's your pick); and the less important thing next to each one — see [Two colours, two levels](#two-colours-two-levels) |
 | `BLE_I3_TITLEBAR` | `false` drops i3's title bar from every window, in both desktops, and keeps the border | `~/.i3rc/00-no-titlebar.local` → `border pixel` |
-| `BLE_FIREFOX_TITLEBAR` | `false` drops the title bar Firefox draws above its own tabs | `~/.firefox/user.settings.local.js` → `browser.tabs.inTitlebar` |
+| `BLE_FIREFOX_TOOLBAR` | `true` starts Firefox with its top bar (tabs and address bar) shown, `false` with it folded away; `Ctrl+Shift+B` still flips it until you close Firefox | `~/.firefox/user.settings.local.js` → `browser.toolbars.bookmarks.visibility` |
 | `BLE_I3_BAR` | which monitors get the top bar: `all` — one each — or `main`, the primary only with the other monitors' workspaces on it as cards | `~/.i3rc/eww/bar.local.conf` → `BAR_SCREENS` |
 | `BLE_BAR_TEXT` | a text of your own on the top bar, right after the last workspace number; empty shows nothing | `~/.i3rc/eww/bar-text.local` |
 | `BLE_I3_DESKTOP` | the i3 desktop each apply puts back: `floating`, `tiling` or `layers` (`$mod+Control+space` and `$mod+y` still switch it until then) | `~/.i3rc/scripts/desktop_mode.sh` → `90-tiling-mode.local` / `85-layer-mode.local` |
@@ -335,7 +335,6 @@ never the run.
 | `BLE_TRACKPAD_SPEED` | how fast the pointer moves on every trackpad and touchpad, `-1` to `1` (`0` is libinput's default); live at once, and kept for the next login | `/etc/X11/xorg.conf.d/60-ble-trackpad-speed.conf` → `AccelSpeed`, plus `xinput` for the touchpads already plugged in |
 | `BLE_IDLE_POWEROFF` | `false` stops and disables the [idle poweroff](#-idle-poweroff) timer; `true` (the default) turns it back on | `idle-poweroff.timer`, via `basic/25-idle-poweroff.sh` |
 | `BLE_BROWSER_CLEAN_DAYS` | every how many days the [browser clean](#-browser-clean) empties the browsers you ticked in `./setup.sh`; a whole number, `7` when not set | `~/.cache/best-linux-environment/browser-clean`, read by `b-browser-clean run` at boot |
-| `BLE_EDITOR` | `$EDITOR` and `$VISUAL` | both shells, and git's `core.editor` |
 | `BLE_GIT_NAME` / `BLE_GIT_EMAIL` | your commit identity, said once for every machine | `git config --global` |
 
 **Aliases** are shell code, not `KEY=VALUE`, so they get two files of their own:
@@ -475,18 +474,17 @@ dark colour, near-black on a light one.
 Lazygit's selected line keeps its own colour on purpose: lazygit has no setting
 for the text on it, so a light colour there would hide the text.
 
-### The title bars
+### The title bar
 
-Two bars can sit above a window on this desktop: the one **i3** draws, and the
-one the **app** draws itself. A Firefox window had both. Each has a key, and
-both take `true` or `false` (`yes`/`no`, `on`/`off` and `1`/`0` are read too):
+The bar above a window is drawn by **i3**, for every window, Firefox included:
+Firefox draws none of its own here. So one key decides for all of them. It takes
+`true` or `false` (`yes`/`no`, `on`/`off` and `1`/`0` are read too):
 
 | Key | `false` means | What you lose |
 | --- | --- | --- |
 | `BLE_I3_TITLEBAR` | every window keeps its border but loses the bar with the window name in it — 3px wide, 4px on the focused window, in both desktops | the bar you grab to move a floating window. `$mod`+left-drag still moves it, and the border is still the mouse resize handle |
-| `BLE_FIREFOX_TITLEBAR` | Firefox puts its tabs up in the title bar instead of drawing a strip above them — its own way of having no title bar | nothing; restart Firefox to see it |
 
-Leave a key out and the app keeps whatever its own repo ships — title bars on.
+Leave the key out and i3 keeps whatever its own repo ships — title bars on.
 
 `BLE_I3_TITLEBAR=false` writes `~/.i3rc/00-no-titlebar.local`, which turns
 `config`'s `border normal 3` into `border pixel 3`: same width, no bar. The name
@@ -498,11 +496,8 @@ titles, on every switch, without either repo hard-coding the other's answer.
 Windows already open are swapped over too, because an i3 rule only fires when a
 window is mapped; a per-app border is left alone, matched on its width.
 
-`BLE_FIREFOX_TITLEBAR` lands in `~/.firefox/user.settings.local.js`, a second
-git-ignored prefs file that repo's `install.sh` appends to `user.js` after
-`user.local.js` — the sizes from `fonts.local` in one file, the choices from
-`settings.local` in the other, one owner each. Changing it re-runs that repo's
-installer so the pref reaches the profile.
+An older `settings.local` may still hold `BLE_FIREFOX_TITLEBAR`. It changed
+nothing you could see under i3, so it is no longer read: delete the line.
 
 ### The top bar, on one monitor or on all of them
 
@@ -1890,7 +1885,7 @@ be thin wrappers over the same modules instead of two copies of the same loop.
 
 | `lib/settings.sh` | What it does |
 | --- | --- |
-| `settings_load` | parse `settings.local` into `BLE_EDITOR`, the colours… — read as data, never sourced, same as `fonts.sh` |
+| `settings_load` | parse `settings.local` into the `BLE_*` keys: the colours, the desktop… — read as data, never sourced, same as `fonts.sh` |
 | `settings_validate` | drop a value that would break the file it is written into (a colour that isn't a number, a relative agent folder) — one bad line, not the run |
 | `settings_seed` | put `settings.local` there when it isn't, from its committed `.example`, and an empty `aliases.local` |
 | `settings_fill` | append to an existing `settings.local` each live key of the example it lacks, with its comments; a commented-out key counts as there |
