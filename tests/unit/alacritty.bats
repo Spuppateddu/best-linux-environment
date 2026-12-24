@@ -9,3 +9,9 @@ load helpers
     BLE_PROFILE=desktop run bash "$REPO/basic/52-alacritty.sh" </dev/null
     [ "$(grep -c WINIT_X11_SCALE_FACTOR "$HOME/.xsessionrc")" -eq 1 ]
 }
+
+@test "52-alacritty: the default terminal, so Nautilus' Open in Terminal uses it" {
+    BLE_PROFILE=desktop run bash "$REPO/basic/52-alacritty.sh" </dev/null
+    [ "$status" -eq 0 ]
+    [ "$(cat "$HOME/.config/xdg-terminals.list")" = Alacritty.desktop ]
+}

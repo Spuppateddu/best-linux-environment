@@ -880,6 +880,9 @@ repos install into it, and fonts before the tools that render them. Items marked
    `~/.config/alacritty/` — where Alacritty actually reads it — and the symbol
    fallback rule into `~/.config/fontconfig/conf.d/`. This module keeps the
    package so the terminal exists even when that tool was skipped in the menu.
+   It also writes `~/.config/xdg-terminals.list`, which makes Alacritty the
+   default terminal: Nautilus' **Open in Terminal** opens a new window, in a tmux
+   window on that folder.
 14. **`55-yazi`** — [Yazi](https://github.com/sxyazi/yazi) TUI file manager
    (prebuilt binary → `~/.local/bin`) with in-terminal image/video/PDF preview.
    Alacritty has no graphics protocol, so preview goes through **ueberzugpp**

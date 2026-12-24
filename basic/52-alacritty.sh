@@ -14,6 +14,11 @@ apt_ensure alacritty
 xsessionrc_export WINIT_X11_SCALE_FACTOR 1
 [[ "$XSESSIONRC_CHANGED" != true ]] || warn "Takes effect at the next login."
 
+# Nautilus' "Open in Terminal" and "Run as a Program" ask xdg-terminal-exec, which
+# picks Ptyxis on Ubuntu unless told otherwise. It starts Alacritty in the folder, so
+# alacritty.toml's shell still lands in tmux's main session.
+config_write "$HOME/.config/xdg-terminals.list" <<< "Alacritty.desktop"
+
 # Report the wiring rather than doing it, so a run that installed the package
 # but never reached the config repo doesn't look complete.
 repo="$HOME/.alacritty"
